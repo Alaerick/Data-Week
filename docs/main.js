@@ -151,7 +151,7 @@ function drawExplainerChart(el, width) {
     .attr("x", x(0.42) + 8).attr("y", y(3 * 0.42) + 20).text("Per 3-pt shot");
   const two = svg.append("line").style("stroke", "var(--two)").attr("stroke-width", 2.5)
     .attr("x1", x(P3_RANGE[0])).attr("x2", x(P3_RANGE[1]));
-  const twoLabel = svg.append("text").attr("class", "region-label").style("fill", "var(--two)").attr("x", m.l + 6);
+  const twoLabel = svg.append("text").attr("class", "region-label").style("fill", "var(--two-ink)").attr("x", m.l + 6);
   const breakRule = svg.append("line").attr("class", "ref-line");
   const breakDot = svg.append("circle").attr("r", 5).style("fill", "var(--surface)").style("stroke", "var(--ink)").attr("stroke-width", 2);
   const breakLabel = svg.append("text").attr("class", "ref-label").attr("text-anchor", "middle");
@@ -232,7 +232,7 @@ responsive("#pps-chart", (el, w) => lineChart(el, w, {
 // ------------------------------------------------------------- mechanism --
 
 responsive("#share-chart", (el, w) => lineChart(el, w, {
-  series: [{ key: "share3", label: "Threes", color: "var(--ink-2)" }], yFormat: fmtPct0, height: 200, compact: true,
+  series: [{ key: "share3", label: "Threes", color: "var(--three)" }], yFormat: fmtPct0, height: 200, compact: true,
 }));
 responsive("#p3-chart", (el, w) => lineChart(el, w, {
   series: [{ key: "p3", label: "3-pt accuracy", color: "var(--three)" }], yFormat: d3.format(".1~%"), height: 200, compact: true,
@@ -257,7 +257,7 @@ function updateHeatScale() {
     .range([css.getPropertyValue("--heat-lo").trim(), css.getPropertyValue("--heat-hi").trim()])
     .interpolate(d3.interpolateLab).clamp(true);
   heatColor = scale;
-  heatText = (v) => (d3.lab(scale(v)).l > 58 ? "#1a1426" : "#ffffff");
+  heatText = (v) => (d3.lab(scale(v)).l > 58 ? "#1a1710" : "#ffffff");
 }
 // 2014–2016 cover only ~66 teams, so those columns are grouped, muted and labeled.
 const isLimited = (season) => season < COVERAGE_BREAK;
@@ -388,9 +388,9 @@ function drawScatter(el, width) {
 
   svg.append("line").attr("class", "ref-line")
     .attr("x1", sx(x0)).attr("y1", sy(BREAK_EVEN * x0)).attr("x2", sx(x1)).attr("y2", sy(BREAK_EVEN * x1));
-  svg.append("text").attr("class", "region-label").style("fill", "var(--two)")
+  svg.append("text").attr("class", "region-label").style("fill", "var(--two-ink)")
     .attr("x", m.l + 10).attr("y", m.t + 16).text("Twos are the better shot");
-  svg.append("text").attr("class", "region-label").style("fill", "var(--three)")
+  svg.append("text").attr("class", "region-label").style("fill", "var(--three-ink)")
     .attr("x", width - m.r - 10).attr("y", width < 500 ? height - m.b - 10 : height - m.b - 96).attr("text-anchor", "end").text("Threes are the better shot");
 
   svg.append("g").attr("class", "trail-layer");

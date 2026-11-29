@@ -49,7 +49,7 @@ export async function mountHeroShots(container, dataUrl) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, -0.02, (BASE + HALF) / 2);
   scene.add(floor);
-  const lineMat = new THREE.LineBasicMaterial({ color: 0xf3f6fb, transparent: true, opacity: 0.55 });
+  const lineMat = new THREE.LineBasicMaterial({ color: token("--court-line"), transparent: true, opacity: 0.6 });
   const addLine = (pts) => scene.add(new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(pts.map(([x, z]) => new THREE.Vector3(x, 0.01, z))), lineMat));
   const arc = (cx, cz, r, a0, a1, steps = 64) => {
@@ -71,7 +71,7 @@ export async function mountHeroShots(container, dataUrl) {
   addLine(arc(0, HALF, 6, Math.PI, 2 * Math.PI));
   const rim = new THREE.Mesh(
     new THREE.TorusGeometry(0.75, 0.07, 8, 40),
-    new THREE.MeshBasicMaterial({ color: 0xf3f6fb }),
+    new THREE.MeshBasicMaterial({ color: token("--court-line") }),
   );
   rim.rotation.x = Math.PI / 2;
   rim.position.set(0, 10, 0);
@@ -115,9 +115,9 @@ export async function mountHeroShots(container, dataUrl) {
     uFlight: { value: FLIGHT },
     uFade: { value: 1 },
     uScale: { value: 1 },
-    // Same code as the rest of the page: blue = 2-point, orange = 3-point.
-    uTwo: { value: new THREE.Color(0x5b9cf0) },
-    uThree: { value: new THREE.Color(0xf2814f) },
+    // Same code as the rest of the page: gold = 3-point, gray = 2-point.
+    uTwo: { value: new THREE.Color(0xc4bfc0) },
+    uThree: { value: new THREE.Color(0xdaaa00) },
     uFloor: { value: stride > 1 ? 1.6 : 1 }, // brighter floor dots when subsampled
   };
   const material = new THREE.ShaderMaterial({

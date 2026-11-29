@@ -1,26 +1,31 @@
-/* Court diagram world: a painted half court frames the page; the reading
-   column sits on a cool chalk ground. Blue = 2-point, orange = 3-point. */
+/* Court diagram world in Purdue black and gold: a black half court with gold
+   lines frames the page. Shot code: gold = 3-point, steel gray = 2-point.
+   --two-ink / --three-ink are the text-safe versions of the shot colors. */
 :root {
-  --bg: #f4f6f9;
+  --bg: #f4f4f3;
   --surface: #ffffff;
-  --ink: #0f1a2e;
-  --ink-2: #3f4a5c;
-  --muted: #5d687a;
-  --grid: #e2e7ef;
-  --axis: #b7c0cd;
-  --line: #c9d2df;
-  --court: #13254a;
-  --court-paint: #1a3263;
-  --chalk: #f3f6fb;
-  --two: #2a78d6;
-  --three: #e8642c;
-  --league: #1a9e6f;
-  --top: #d99400;
+  --ink: #0b0b0c;
+  --ink-2: #44474e;
+  --muted: #5f626b;
+  --grid: #e4e4e6;
+  --axis: #b9bbc1;
+  --line: #d4d2cc;
+  --court: #0b0b0c;
+  --court-paint: #1d1c1a;
+  --court-line: #cfb991;
+  --chalk: #f5f3ee;
+  --gold: #cfb991;
+  --two: #555960;
+  --two-ink: #44474e;
+  --three: #daaa00;
+  --three-ink: #7a5d2c;
+  --league: #0b0b0c;
+  --top: #8e6f3e;
   --loss: #c4314b;
-  --dot: #8a93a3;
-  --heat-lo: #eef0f8;
-  --heat-hi: #3d2c8f;
-  --focus: #0f1a2e;
+  --dot: #a3a5ab;
+  --heat-lo: #f6efdc;
+  --heat-hi: #6b5226;
+  --focus: #0b0b0c;
   --font: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Archivo", "Public Sans", system-ui, sans-serif;
   color-scheme: light;
@@ -28,53 +33,63 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b1220;
-    --surface: #121b2d;
-    --ink: #eef2f8;
-    --ink-2: #b4bfd0;
-    --muted: #8794a8;
-    --grid: #1d2840;
-    --axis: #34425e;
-    --line: #2a3854;
-    --court: #102142;
-    --court-paint: #16305e;
-    --two: #5b9cf0;
-    --three: #f2814f;
-    --league: #3cc895;
-    --top: #f5b82e;
+    --bg: #0b0b0c;
+    --surface: #17171a;
+    --ink: #f2f1ee;
+    --ink-2: #c4bfc0;
+    --muted: #9d9795;
+    --grid: #232327;
+    --axis: #3d3e44;
+    --line: #2e2d2b;
+    --court: #121214;
+    --court-paint: #1d1c1a;
+    --court-line: #cfb991;
+    --chalk: #f5f3ee;
+    --gold: #cfb991;
+    --two: #9d9795;
+    --two-ink: #c4bfc0;
+    --three: #daaa00;
+    --three-ink: #ddb945;
+    --league: #f2f1ee;
+    --top: #ebd99f;
     --loss: #e5566f;
-    --dot: #6f7b90;
-    --heat-lo: #1c1f33;
-    --heat-hi: #c7b2f7;
-    --focus: #eef2f8;
+    --dot: #6f727b;
+    --heat-lo: #1f1c15;
+    --heat-hi: #ddb945;
+    --focus: #f2f1ee;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0b1220;
-  --surface: #121b2d;
-  --ink: #eef2f8;
-  --ink-2: #b4bfd0;
-  --muted: #8794a8;
-  --grid: #1d2840;
-  --axis: #34425e;
-  --line: #2a3854;
-  --court: #102142;
-  --court-paint: #16305e;
-  --two: #5b9cf0;
-  --three: #f2814f;
-  --league: #3cc895;
-  --top: #f5b82e;
+  --bg: #0b0b0c;
+  --surface: #17171a;
+  --ink: #f2f1ee;
+  --ink-2: #c4bfc0;
+  --muted: #9d9795;
+  --grid: #232327;
+  --axis: #3d3e44;
+  --line: #2e2d2b;
+  --court: #121214;
+  --court-paint: #1d1c1a;
+  --court-line: #cfb991;
+  --chalk: #f5f3ee;
+  --gold: #cfb991;
+  --two: #9d9795;
+  --two-ink: #c4bfc0;
+  --three: #daaa00;
+  --three-ink: #ddb945;
+  --league: #f2f1ee;
+  --top: #ebd99f;
   --loss: #e5566f;
-  --dot: #6f7b90;
-  --heat-lo: #1c1f33;
-  --heat-hi: #c7b2f7;
-  --focus: #eef2f8;
+  --dot: #6f727b;
+  --heat-lo: #1f1c15;
+  --heat-hi: #ddb945;
+  --focus: #f2f1ee;
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-::selection { background: color-mix(in srgb, var(--two) 28%, transparent); }
+::selection { background: color-mix(in srgb, var(--three) 35%, transparent); }
 input[type=checkbox], .controls input[type=range] { accent-color: var(--ink-2); }
 #p2 { accent-color: var(--two); }
 #p3 { accent-color: var(--three); }
@@ -100,8 +115,8 @@ body {
 .court .zone-three { fill: var(--three); opacity: .1; }
 .court .zone-two { fill: var(--court-paint); }
 .court .zone-two-tint { fill: var(--two); opacity: .16; }
-.court .mark { fill: none; stroke: var(--chalk); stroke-width: 4; opacity: .8; }
-.court .arc { fill: none; stroke: var(--chalk); stroke-width: 6; }
+.court .mark { fill: none; stroke: var(--court-line); stroke-width: 4; opacity: .85; }
+.court .arc { fill: none; stroke: var(--court-line); stroke-width: 6; }
 .hero-stage { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease-out; pointer-events: none; }
 .hero-stage canvas { display: block; width: 100% !important; height: 100% !important; }
 .hero.has-shots .hero-stage { opacity: 1; }
@@ -126,6 +141,7 @@ h1 {
   font-weight: 800;
   font-stretch: 118%;
   font-size: clamp(46px, 6.8vw, 96px);
+  color: var(--gold);
   line-height: .98;
   letter-spacing: -.01em;
   margin: 0 0 14px;
@@ -160,8 +176,8 @@ h2 {
   margin: 0 0 14px;
   text-wrap: balance;
 }
-b.two, .two { color: var(--two); }
-b.three, .three { color: var(--three); }
+b.two, .two { color: var(--two-ink); }
+b.three, .three { color: var(--three-ink); }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
