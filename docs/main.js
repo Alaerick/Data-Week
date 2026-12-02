@@ -189,10 +189,6 @@ function updateExplainer() {
   const pps3 = 3 * p3;
   d3.select("#p2-out").text(fmtPct(p2));
   d3.select("#p3-out").text(fmtPct(p3));
-  d3.select("#pps2").text(fmt2(pps2));
-  d3.select("#pps3").text(fmt2(pps3));
-  d3.select("#pps2-bar").style("width", `${(pps2 / 1.5) * 100}%`);
-  d3.select("#pps3-bar").style("width", `${(pps3 / 1.5) * 100}%`);
   const per100 = Math.abs(pps3 - pps2) * 100;
   const ratio = p2 / p3;
   let verdict;
@@ -203,7 +199,86 @@ function updateExplainer() {
     `Accuracy ratio ${fmt2(ratio)}. ${verdict} <span style="font-weight:400;color:var(--ink-2)">At this 2-point accuracy, threes break even at ${fmtPct(p2 / BREAK_EVEN)}.</span>`,
   );
   updateExplainerChart(p2, p3);
+  updateCourt(p2, p3);
 }
+
+// Half court: each zone glows with what one shot from there is worth, and 100
+// dots per zone show how many of 100 shots go in. The better zone gets an outline.
+// Adapted from Huanyu/docs/main.js.
+const courtEl = document.getElementById("court-explainer");
+const CV = { w: 500, h: 384, bx: 250, by: 52.5, r: 221.5, c: 216.6 };
+CV.yi = CV.by + Math.sqrt(CV.r * CV.r - CV.c * CV.c);
+CV.arc = `M${CV.bx - CV.c},0 V${CV.yi} A${CV.r},${CV.r} 0 0 0 ${CV.bx + CV.c},${CV.yi} V0`;
+const cv = d3.select(courtEl).append("svg").attr("viewBox", `0 0 ${CV.w} ${CV.h}`).attr("class", "court-view")
+  .attr("role", "img").attr("aria-label", "Half court showing points per shot and makes out of 100 for twos and threes at the slider values");
+const cvThree = cv.append("rect").attr("class", "cv-three").attr("width", CV.w).attr("height", CV.h).attr("rx", 8);
+const cvTwo = cv.append("path").attr("class", "cv-two").attr("d", `${CV.arc} Z`);
+const cvThreeRing = cv.append("rect").attr("class", "cv-ring three").attr("x", 2).attr("y", 2).attr("width", CV.w - 4).attr("height", CV.h - 4).attr("rx", 7);
+const cvTwoRing = cv.append("path").attr("class", "cv-ring two").attr("d", `${CV.arc} Z`);
+cv.append("path").attr("class", "cv-line").attr("d", CV.arc);
+cv.append("rect").attr("class", "cv-line").attr("x", 190).attr("y", 0).attr("width", 120).attr("height", 190);
+cv.append("path").attr("class", "cv-line").attr("d", "M190,190 A60,60 0 0 0 310,190");
+cv.append("line").attr("class", "cv-line").attr("x1", 220).attr("x2", 280).attr("y1", 40).attr("y2", 40);
+cv.append("circle").attr("class", "cv-line").attr("cx", CV.bx).attr("cy", CV.by).attr("r", 7.5);
+const dotGrid = (n, cols, x0, y0, step) => d3.range(n).map((i) => ({ x: x0 + (i % cols) * step, y: y0 + Math.floor(i / cols) * step }));
+const twoDots = cv.append("g").selectAll("circle").data(dotGrid(100, 10, CV.bx - 49.5, 96, 11)).join("circle")
+  .attr("class", "cv-dot two").attr("cx", (d) => d.x).attr("cy", (d) => d.y).attr("r", 3.6);
+const threeDots = cv.append("g").selectAll("circle").data(dotGrid(100, 20, CV.bx - 104.5, 306, 11)).join("circle")
+  .attr("class", "cv-dot three").attr("cx", (d) => d.x).attr("cy", (d) => d.y).attr("r", 3.6);
+const cvText = (x, y, cls) => cv.append("text").attr("class", cls).attr("x", x).attr("y", y).attr("text-anchor", "middle");
+const cvPps2 = cvText(112, 146, "cv-num");
+cvText(112, 166, "cv-cap").text("points per 2-pt shot");
+const cvIn2 = cvText(388, 140, "cv-in");
+cvText(388, 158, "cv-cap").text("twos go in");
+const cvBest2 = cvText(112, 188, "cv-best").text("★ better shot");
+const cvPps3 = cvText(72, 336, "cv-num small");
+cvText(72, 354, "cv-cap").text("points per 3-pt shot");
+const cvIn3 = cvText(428, 330, "cv-in");
+cvText(428, 348, "cv-cap").text("threes go in");
+const cvBest3 = cvText(72, 374, "cv-best").text("★ better shot");
+const courtGlow = d3.scaleLinear().domain([0.6, 1.35]).range([0.1, 0.92]).clamp(true);
+function updateCourt(p2, p3) {
+  const pps2 = 2 * p2;
+  const pps3 = 3 * p3;
+  const even = Math.abs(pps3 - pps2) * 100 < 1;
+  cvTwo.style("fill-opacity", courtGlow(pps2));
+  cvThree.style("fill-opacity", courtGlow(pps3));
+  cvTwoRing.classed("on", !even && pps2 > pps3);
+  cvThreeRing.classed("on", !even && pps3 > pps2);
+  cvBest2.style("opacity", !even && pps2 > pps3 ? 1 : 0);
+  cvBest3.style("opacity", !even && pps3 > pps2 ? 1 : 0);
+  twoDots.classed("on", (d, i) => i < Math.round(p2 * 100));
+  threeDots.classed("on", (d, i) => i < Math.round(p3 * 100));
+  cvPps2.text(fmt2(pps2));
+  cvPps3.text(fmt2(pps3));
+  cvIn2.text(`${Math.round(p2 * 100)} of 100`);
+  cvIn3.text(`${Math.round(p3 * 100)} of 100`);
+}
+
+// Presets glide the sliders to a real team's numbers.
+const PURDUE_ID = 2509;
+const lastTeams = teams.filter((d) => d.season === last.season);
+const purdueNow = lastTeams.find((d) => d.id === PURDUE_ID);
+const topNow = lastTeams.filter((d) => d.top10);
+const presets = [
+  { label: `Division I, ${league[0].season}`, p2: league[0].p2, p3: league[0].p3 },
+  { label: `Division I, ${last.season}`, p2: last.p2, p3: last.p3 },
+  purdueNow && { label: `Purdue, ${last.season}`, p2: purdueNow.p2, p3: purdueNow.p3 },
+  topNow.length && { label: `Top 10 teams, ${last.season}`, p2: d3.mean(topNow, (d) => d.p2), p3: d3.mean(topNow, (d) => d.p3) },
+].filter(Boolean);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function glideTo(p2, p3) {
+  const a2 = +p2Input.value;
+  const a3 = +p3Input.value;
+  d3.select(courtEl).interrupt().transition().duration(reduceMotion ? 0 : 900).ease(d3.easeCubicInOut)
+    .tween("glide", () => (t) => {
+      p2Input.value = a2 + (p2 - a2) * t;
+      p3Input.value = a3 + (p3 - a3) * t;
+      updateExplainer();
+    });
+}
+d3.select("#presets").selectAll("button").data(presets).join("button").attr("type", "button")
+  .text((d) => d.label).on("click", (event, d) => glideTo(d.p2, d.p3));
 p2Input.addEventListener("input", updateExplainer);
 p3Input.addEventListener("input", updateExplainer);
 updateExplainer();
@@ -512,10 +587,11 @@ d3.select("#scatter-caption").attr("aria-live", "polite");
 
 // ------------------------------------------------------------------- hero --
 
-// Every made shot of 2025-26 flying to the basket. Decorative: if WebGL, three.js
-// or the shot data is unavailable, the flat court drawing simply stays.
+// Every made shot of 2025-26 flying to the basket, with each season's 2-point and
+// 3-point points per shot and accuracy (2013-14 to 2025-26) pinned to the floor. If WebGL, three.js or the shot data is
+// unavailable, the flat court drawing simply stays.
 const heroEl = document.querySelector(".hero");
 import("./hero-shots.js")
-  .then((m) => m.mountHeroShots(heroEl.querySelector(".hero-stage"), "data/made_shots_2026.json"))
+  .then((m) => m.mountHeroShots(heroEl.querySelector(".hero-stage"), "data/made_shots_2026.json", "data/league.json"))
   .then(() => heroEl.classList.add("has-shots"))
   .catch(() => {});

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changing Playstyles in NCAA</title>
-  <meta name="description" content="Teams are converging on the point where twos and threes are worth the same. 2014–2026.">
+  <title>Closing in on 1.5</title>
+  <meta name="description" content="An analysis of scoring efficiency in NCAA women's basketball. 2014–2026.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Public+Sans:ital,wght@0,400..700;1,400&display=swap">
@@ -17,21 +17,25 @@
 </head>
 <body>
   <header class="hero">
-    <svg class="court" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <rect class="zone-three" x="-600" y="0" width="2400" height="640"/>
-      <path class="zone-two" d="M120,640 V600 A480,480 0 0 1 1080,600 V640 Z"/>
-      <path class="zone-two-tint" d="M120,640 V600 A480,480 0 0 1 1080,600 V640 Z"/>
-      <path class="mark" d="M560,640 V600 A40,40 0 0 1 640,600 V640"/>
-      <line class="mark" x1="566" y1="618" x2="634" y2="618"/>
-      <circle class="mark" cx="600" cy="600" r="10"/>
-      <path class="arc" d="M120,642 V600 A480,480 0 0 1 1080,600 V642"/>
-      <line class="mark" x1="-600" y1="638" x2="1800" y2="638"/>
-    </svg>
-    <div class="hero-stage"></div>
     <div class="hero-text">
-      <h1>NCAA's Changing Playstyles</h1>
-      <p class="dek">Teams are converging on the point where twos and threes are worth the same. 2014-2026</p>
+      <h1>Closing in on 1.5</h1>
+      <p class="dek">An analysis of scoring efficiency in NCAA women's basketball</p>
+    </div>
+    <div class="hero-stats">
       <p class="hero-meta">NCAA Division I women's basketball · 2014–2026</p>
+    </div>
+    <div class="hero-visual">
+      <svg class="court" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <rect class="zone-three" x="-600" y="0" width="2400" height="640"/>
+        <path class="zone-two" d="M120,640 V600 A480,480 0 0 1 1080,600 V640 Z"/>
+        <path class="zone-two-tint" d="M120,640 V600 A480,480 0 0 1 1080,600 V640 Z"/>
+        <path class="mark" d="M560,640 V600 A40,40 0 0 1 640,600 V640"/>
+        <line class="mark" x1="566" y1="618" x2="634" y2="618"/>
+        <circle class="mark" cx="600" cy="600" r="10"/>
+        <path class="arc" d="M120,642 V600 A480,480 0 0 1 1080,600 V642"/>
+        <line class="mark" x1="-600" y1="638" x2="1800" y2="638"/>
+      </svg>
+      <div class="hero-stage"></div>
     </div>
   </header>
 
@@ -62,10 +66,8 @@
           <label><span class="three">3-point accuracy</span> <output id="p3-out"></output>
             <input type="range" id="p3" min="0.20" max="0.45" step="0.005"></label>
         </div>
-        <div class="pps">
-          <div class="pps-row"><span>Points per 2-pt shot attempt</span><div class="bar-track"><div class="bar two-bg" id="pps2-bar"></div></div><b id="pps2"></b></div>
-          <div class="pps-row"><span>Points per 3-pt shot attempt</span><div class="bar-track"><div class="bar three-bg" id="pps3-bar"></div></div><b id="pps3"></b></div>
-        </div>
+        <div class="presets" id="presets"><span>Try a real team:</span></div>
+        <div class="chart court-explainer" id="court-explainer"></div>
         <div class="chart explainer-chart" id="explainer-chart"></div>
         <p class="verdict" id="verdict"></p>
       </div>
@@ -145,8 +147,11 @@
           below 1.5.</li>
         <li><b>Header animation:</b> every made shot of the 2025–26 season (285,834, free throws
           excluded) from the <code>play_by_play</code> table, released in game-date order from its
-          recorded court location. Blue is a 2-pointer, orange a 3-pointer. The flight paths are drawn
-          arcs, not tracked ball paths.</li>
+          recorded court location. Gray is a 2-pointer, gold a 3-pointer. The flight paths are drawn
+          arcs, not tracked ball paths. The two tags on the court step through every season from 2013–14 to 2025–26,
+          showing Division I's points per shot and accuracy on 2-pointers and on threes from team box scores
+          (the same numbers as the charts below), and the floor inside and beyond the arc glows by those values.
+          Only 2025–26 records a location for almost every shot, so the flying shots are from that season for visual representation.</li>
         <li><b>Code:</b> <code>scripts/export_data.py</code> builds the JSON in
           <code>docs/data/</code>. The charts use D3.</li>
       </ul>
