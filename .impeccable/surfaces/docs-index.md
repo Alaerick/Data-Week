@@ -12,7 +12,7 @@ OWN-WORLD: Purdue black and gold. A black court with Boilermaker-gold lines and 
 
 STORY: The reader sees the arc split twos from threes, reads the claim, learns the 1.5 rule with the sliders, sees that balance wins, watches the league close in, and checks the method.
 
-FIRST VIEWPORT: Full-width navy court band. Title, subtitle and context line at the top. Beneath them a 3D half court seen from mid-court: every made shot of 2025-26 (blue twos, orange threes) flies to the basket in date order and lands as a dot, so the floor fills in with the season's shot map; the camera drifts slowly. No text or controls in the animation. The flat SVG court remains as the fallback.
+FIRST VIEWPORT: Black court band in two columns on wide screens: title, subtitle and a live accuracy readout on the left (date, 2-point and 3-point accuracy with made/attempted counts, a break-even tick on the 3-point bar, points per shot), and on the right a 3D half court where every made shot of 2025-26 flies to the basket in date order and lands as a dot. The readout follows the animation day by day. On phones: title, then court, then readout; text never overlaps the court.
 
 FORM: Court diagram, position 1 of the ordered list. seed: none (unavailable)
 

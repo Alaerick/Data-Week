@@ -17,10 +17,10 @@
   --gold: #cfb991;
   --two: #555960;
   --two-ink: #44474e;
-  --three: #daaa00;
+  --three: #cfb991;
   --three-ink: #7a5d2c;
   --league: #0b0b0c;
-  --top: #8e6f3e;
+  --top: #cfb991;
   --loss: #c4314b;
   --dot: #a3a5ab;
   --heat-lo: #f6efdc;
@@ -48,14 +48,14 @@
     --gold: #cfb991;
     --two: #9d9795;
     --two-ink: #c4bfc0;
-    --three: #daaa00;
-    --three-ink: #ddb945;
+    --three: #cfb991;
+    --three-ink: #cfb991;
     --league: #f2f1ee;
-    --top: #ebd99f;
+    --top: #cfb991;
     --loss: #e5566f;
     --dot: #6f727b;
     --heat-lo: #1f1c15;
-    --heat-hi: #ddb945;
+    --heat-hi: #cfb991;
     --focus: #f2f1ee;
     color-scheme: dark;
   }
@@ -76,14 +76,14 @@
   --gold: #cfb991;
   --two: #9d9795;
   --two-ink: #c4bfc0;
-  --three: #daaa00;
-  --three-ink: #ddb945;
+  --three: #cfb991;
+  --three-ink: #cfb991;
   --league: #f2f1ee;
-  --top: #ebd99f;
+  --top: #cfb991;
   --loss: #e5566f;
   --dot: #6f727b;
   --heat-lo: #1f1c15;
-  --heat-hi: #ddb945;
+  --heat-hi: #cfb991;
   --focus: #f2f1ee;
   color-scheme: dark;
 }
@@ -102,16 +102,26 @@ body {
 }
 
 /* ---- Hero: the half court ---- */
+/* Text and court sit side by side on wide screens and stack on narrow ones, so
+   the title never covers the shot animation. */
 .hero {
-  position: relative;
-  overflow: hidden;
   background: var(--court);
   color: var(--chalk);
-  height: clamp(560px, 60vw, 780px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "text" "visual" "stats";
+}
+.hero-text { grid-area: text; }
+.hero-visual { grid-area: visual; }
+.hero-stats { grid-area: stats; padding: 0 20px 36px; max-width: 640px; }
+.hero-visual {
+  position: relative;
+  overflow: hidden;
+  height: clamp(340px, 92vw, 460px);
 }
 /* Flat court drawing: shown until the 3D shot animation is ready, and kept
    when WebGL or the shot data is unavailable. */
-.court { position: absolute; inset: 0; width: 100%; height: 100%; }
+.court { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .9s ease-out; }
 .court .zone-three { fill: var(--three); opacity: .1; }
 .court .zone-two { fill: var(--court-paint); }
 .court .zone-two-tint { fill: var(--two); opacity: .16; }
@@ -120,35 +130,75 @@ body {
 .hero-stage { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease-out; pointer-events: none; }
 .hero-stage canvas { display: block; width: 100% !important; height: 100% !important; }
 .hero.has-shots .hero-stage { opacity: 1; }
-.court { transition: opacity .9s ease-out; }
 .hero.has-shots .court { opacity: 0; }
-.hero::after {
-  /* keeps the title readable where shot arcs cross behind it */
-  content: ""; position: absolute; inset: 0 0 45% 0; pointer-events: none;
-  background: linear-gradient(to bottom, var(--court) 0%, color-mix(in srgb, var(--court) 78%, transparent) 55%, transparent 100%);
-}
 .hero-text {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-  padding: clamp(36px, 5vw, 64px) 16px 0;
-  text-align: center;
+  padding: 40px 20px 8px;
+  max-width: 640px;
+}
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(340px, 5fr) 7fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "text visual" "stats visual";
+    min-height: clamp(560px, 46vw, 720px);
+  }
+  .hero-text { padding: 64px 0 0 clamp(24px, 5vw, 72px); justify-self: end; width: 100%; max-width: 520px; align-self: end; }
+  .hero-stats { padding: 0 0 64px clamp(24px, 5vw, 72px); justify-self: end; width: 100%; max-width: 520px; align-self: start; }
+  /* The court spans the full header behind the text column, which has no
+     background, so nothing boxes in the animation. The camera frames the court
+     to the right of the text (see hero-shots.js). */
+  .hero-visual { grid-area: 1 / 1 / -1 / -1; height: 100%; min-height: clamp(560px, 46vw, 720px); }
+  .hero-text, .hero-stats { position: relative; z-index: 1; background: none; }
+  .hero-text h1, .hero-text .dek, .hero-meta { text-shadow: 0 1px 3px rgb(0 0 0 / .85), 0 0 18px rgb(0 0 0 / .7); }
 }
 h1 {
   font-family: var(--font-display);
   font-weight: 800;
   font-stretch: 118%;
-  font-size: clamp(46px, 6.8vw, 96px);
+  font-size: clamp(38px, 4.6vw, 66px);
   color: var(--gold);
   line-height: .98;
   letter-spacing: -.01em;
   margin: 0 0 14px;
   text-wrap: balance;
 }
-.dek { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.4; color: var(--chalk); opacity: .92; margin: 0 auto; max-width: 30em; text-wrap: balance; }
-.hero-meta { font-size: 15px; color: var(--chalk); opacity: .75; margin: 10px 0 0; }
+.dek { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.45; color: var(--chalk); opacity: .92; margin: 0; max-width: 30em; text-wrap: pretty; }
+.hero-meta { font-size: 14px; color: var(--chalk); opacity: .72; margin: 18px 0 0; }
+
+/* Zone tags pinned to the header court: each zone's points per shot so far. */
+.court-overlay { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+.zone-tag {
+  position: absolute; left: 0; top: 0; display: grid; justify-items: center; text-align: center;
+  width: 9.5em; margin-left: -4.75em; margin-top: -3.6em; color: var(--chalk);
+  text-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 0 12px rgb(0 0 0 / .8);
+}
+/* Tags that open sideways: the dot stays on the spot, the text runs away from it. */
+.zone-tag.side-right { justify-items: start; text-align: left; margin-left: -6px; }
+.zone-tag.side-left { justify-items: end; text-align: right; margin-left: calc(-9.5em + 6px); }
+.zone-tag::after {
+  /* the spot on the floor the numbers describe */
+  content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--chalk); margin-top: 5px;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / .55);
+}
+.zt-value { font-size: 12px; opacity: .85; white-space: nowrap; }
+.zt-value b { font: 800 clamp(22px, 2.3vw, 30px)/1 var(--font-display); font-stretch: 110%; opacity: 1; margin-right: 2px; }
+.zone-tag.is-three .zt-value b, .zone-tag.is-three .zt-label { color: var(--three); }
+.zt-label { font-size: 13px; font-weight: 600; line-height: 1.25; margin-top: 2px; }
+.zt-acc { font-size: 12px; line-height: 1.25; opacity: .7; min-height: 1.25em; }
+.court-date, .court-key { position: absolute; margin: 0; font-size: 13px; color: var(--chalk); text-shadow: 0 1px 2px rgb(0 0 0 / .9); }
+.court-date { left: 18px; bottom: 14px; display: grid; gap: 2px; }
+.court-season { font-weight: 600; font-size: 15px; }
+.court-source { font-size: 12px; opacity: .75; }
+.court-key { right: 18px; bottom: 14px; color: var(--gold); }
+.court-overlay { transition: none; }
+@media (max-width: 640px) {
+  .zone-tag { width: 7.6em; margin-left: -3.8em; margin-top: -3.2em; }
+  .zone-tag.side-right { margin-left: -6px; }
+  .zone-tag.side-left { margin-left: calc(-7.6em + 6px); }
+  .zt-value b { font-size: 20px; }
+  .zt-value, .zt-label, .zt-acc { font-size: 11px; }
+  .court-key { left: 18px; right: auto; bottom: 58px; }
+}
 
 /* ---- Reading column and section rhythm ---- */
 main > section {
@@ -184,11 +234,6 @@ b.three, .three { color: var(--three-ink); }
 .sliders label { display: flex; flex-wrap: wrap; justify-content: space-between; font-weight: 600; }
 .sliders output { font-variant-numeric: tabular-nums; }
 .sliders input { width: 100%; margin-top: 6px; }
-.pps { margin-top: 20px; display: grid; gap: 10px; }
-.pps-row { display: grid; grid-template-columns: 170px 1fr 52px; align-items: center; gap: 12px; font-size: 15px; }
-.pps-row b { text-align: right; font-variant-numeric: tabular-nums; }
-.bar-track { background: var(--grid); border-radius: 4px; height: 14px; overflow: hidden; }
-.bar { height: 100%; border-radius: 4px; transition: width .2s; }
 .verdict { margin: 16px 0 0; font-weight: 600; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--ink-2); margin: 12px 0 4px; }
@@ -269,9 +314,7 @@ button:hover { border-color: var(--ink-2); }
 
 @media (max-width: 640px) {
   body { font-size: 16px; }
-  .hero { height: 480px; }
   .sliders, .small-multiples { grid-template-columns: 1fr; }
-  .pps-row { grid-template-columns: 120px 1fr 44px; font-size: 13px; }
   main > section + section { margin-top: 56px; }
 }
 
@@ -286,3 +329,27 @@ button:hover { border-color: var(--ink-2); }
 .load-error { max-width: 728px; margin: 48px auto 0; padding: 12px 16px; border: 1px solid var(--loss); border-radius: 8px; color: var(--ink); }
 
 .explainer-chart { margin-top: 20px; }
+
+/* Explainer: glowing half court (adapted from Huanyu/docs/style.css). */
+.presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; font-size: 14px; color: var(--ink-2); }
+.presets button { font-size: 14px; padding: 4px 12px; border-radius: 999px; }
+.court-explainer { margin-top: 16px; }
+.court-view { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--court); }
+.court-view .cv-three { fill: var(--three); transition: fill-opacity .2s; }
+.court-view .cv-two { fill: #c9c5bd; transition: fill-opacity .2s; }
+.court-view .cv-line { fill: none; stroke: var(--court-line); stroke-width: 2; opacity: .75; }
+.court-view .cv-ring { fill: none; stroke-width: 4; opacity: 0; transition: opacity .25s; }
+.court-view .cv-ring.three { stroke: var(--three); }
+.court-view .cv-ring.two { stroke: #ffffff; }
+.court-view .cv-ring.on { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+.court-view .cv-dot { fill: #0b0b0c; fill-opacity: .28; transition: fill-opacity .15s; }
+.court-view .cv-dot.on { fill-opacity: .95; }
+.court-view text { fill: #0b0b0c !important; paint-order: stroke; stroke: rgb(255 255 255 / .55); stroke-width: 3px; stroke-linejoin: round; }
+.court-view .cv-num { font-family: var(--font-display); font-weight: 800; font-size: 46px !important; font-variant-numeric: tabular-nums; }
+.court-view .cv-num.small { font-size: 34px !important; }
+.court-view .cv-cap { font-size: 12.5px !important; font-weight: 600; }
+.court-view .cv-in { font-family: var(--font-display); font-weight: 700; font-size: 20px !important; font-variant-numeric: tabular-nums; }
+.court-view .cv-best { font-size: 13px !important; font-weight: 700; transition: opacity .2s; }
+@media (prefers-reduced-motion: reduce) {
+  .court-view * { transition: none !important; }
+}
