@@ -125,9 +125,16 @@
       <p class="caption" id="scatter-caption"></p>
     </section>
 
-    <section id="next">
-      <h2>Future Trends</h2>
-      <p id="next-text"></p>
+    <section id="shot-zones" class="wide">
+      <h2>Twos and threes are not the only consideration</h2>
+      <p>The 1.5 rule compares an average two with an average three, but not every two is the same shot.
+        In 2025–26 a two at the rim was the most valuable shot on the court, while twos from short range and
+        mid-range were worth less than a three.</p>
+      <div class="shot-map">
+        <div class="chart sm-court" id="sm-court"></div>
+        <div class="sm-zones" id="sm-zones" role="group" aria-label="Highlight a zone"></div>
+      </div>
+      <p class="caption" id="sm-caption"></p>
     </section>
 
     <section id="methods" class="methods">
@@ -152,6 +159,10 @@
           showing Division I's points per shot and accuracy on 2-pointers and on threes from team box scores
           (the same numbers as the charts below), and the floor inside and beyond the arc glows by those values.
           Only 2025–26 records a location for almost every shot, so the flying shots are from that season for visual representation.</li>
+        <li><b>Shot map:</b> every located field-goal attempt of 2025–26 from the <code>play_by_play</code> table,
+          makes and misses, free throws excluded. Locations are recorded to the nearest foot. Twos are split by distance
+          from the hoop: at the rim is within 4 ft, short range 4–10 ft, mid-range beyond 10 ft. Shots from more than
+          30 ft are counted but not drawn.</li>
         <li><b>Code:</b> <code>scripts/export_data.py</code> builds the JSON in
           <code>docs/data/</code>. The charts use D3.</li>
       </ul>

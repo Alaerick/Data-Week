@@ -136,6 +136,45 @@ def main():
         "pooled": band_wins(teams),
     })
 
+    # --- shot_map_2026.json: 2025-26 attempts and makes by court location --
+    # Located field goals only (no free throws), one cell per square foot. The
+    # hoop sits at raw position (25, 0.25): that matches the distances written
+    # in the play text best. 2-pointers are split by distance from the hoop.
+    db = sqlite3.connect(DB)
+    shots = pd.read_sql(
+        """
+        SELECT CAST(coordinate_x_raw AS INTEGER) AS x,
+               CAST(coordinate_y_raw AS INTEGER) AS y,
+               score_value AS points,
+               COUNT(*) AS attempts,
+               SUM(CASE WHEN scoring_play IN (1, 'TRUE', 'true') THEN 1 ELSE 0 END) AS makes
+        FROM play_by_play
+        WHERE season = 2026
+          AND shooting_play IN (1, 'TRUE', 'true')
+          AND type_text <> 'MadeFreeThrow'
+          AND score_value IN (2, 3)
+          AND coordinate_x_raw BETWEEN 0 AND 50
+          AND coordinate_y_raw BETWEEN -5 AND 42
+        GROUP BY x, y, points
+        """,
+        db,
+    )
+    db.close()
+    dist = ((shots.x - 25) ** 2 + (shots.y - 0.25) ** 2) ** 0.5
+    shots["zone"] = "mid"
+    shots.loc[dist <= 10, "zone"] = "short"
+    shots.loc[dist <= 4, "zone"] = "rim"
+    shots.loc[shots.points == 3, "zone"] = "three"
+    totals = shots.groupby("zone")[["attempts", "makes"]].sum()
+    write("shot_map_2026.json", {
+        "zones": {
+            z: {"attempts": int(totals.attempts[z]), "makes": int(totals.makes[z])}
+            for z in ("rim", "short", "mid", "three")
+        },
+        # [x, y, zone, attempts, makes]
+        "cells": [[int(r.x), int(r.y), r.zone, int(r.attempts), int(r.makes)] for r in shots.itertuples()],
+    })
+
 
 if __name__ == "__main__":
     main()

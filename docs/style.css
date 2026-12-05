@@ -353,3 +353,44 @@ button:hover { border-color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) {
   .court-view * { transition: none !important; }
 }
+
+/* Shot map: rim, short-range and mid-range twos told apart on a black court. */
+.shot-map {
+  --rim: #ffffff; --short: #a9a49e; --mid: #6f6b67;
+  display: grid; gap: 20px; margin: 22px 0 4px; padding: 16px; border-radius: 12px;
+  background: #0b0b0c; color: #f5f3ee;
+}
+.sm-court { min-width: 0; }
+.sm-court svg { width: 100%; height: auto; overflow: hidden; }
+.sm-cell { transition: opacity .2s; }
+.sm-cell.rim { fill: var(--rim); }
+.sm-cell.short { fill: var(--short); }
+.sm-cell.mid { fill: var(--mid); }
+.sm-cell.three { fill: #cfb991; }
+.sm-cell.dim { opacity: .13; }
+.sm-line { fill: none; stroke: #cfb991; stroke-width: 1.5; opacity: .6; pointer-events: none; }
+.sm-ring { fill: none; stroke: #ffffff; stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
+.sm-court .sm-ring-label { fill: #ffffff; font-size: 15px; font-weight: 700; paint-order: stroke; stroke: #0b0b0c; stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
+.sm-zones { display: grid; align-content: center; font-variant-numeric: tabular-nums; }
+.sm-head { margin: 0 0 4px; font-size: 14px; text-align: right; color: #c4bfc0; }
+.sm-zone {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; width: 100%; padding: 12px 0;
+  text-align: left; color: inherit; background: none; border: 0; border-top: 1px solid #34332f; border-radius: 0;
+  transition: opacity .2s;
+}
+.sm-zone.dim { opacity: .45; }
+.sm-zone:focus-visible { outline-color: #f5f3ee; }
+.sm-name { font-size: 16px; font-weight: 700; }
+.sm-name small { margin-left: 8px; font-size: 13px; font-weight: 400; color: #c4bfc0; }
+.sm-pps { font: 800 28px/1 var(--font-display); }
+.sm-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #2a2927; overflow: hidden; }
+.sm-bar i { display: block; height: 100%; }
+.sm-zone.rim i { background: var(--rim); }
+.sm-zone.short i { background: var(--short); }
+.sm-zone.mid i { background: var(--mid); }
+.sm-zone.three i { background: #cfb991; }
+.sm-meta { grid-column: 1 / -1; font-size: 13px; font-weight: 400; color: #c4bfc0; }
+@media (min-width: 800px) {
+  .shot-map { grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 28px; padding: 22px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .sm-cell, .sm-zone { transition: none; } }

@@ -407,13 +407,94 @@ function drawWins(el, width) {
 const redrawWins = responsive("#wins-chart", drawWins);
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawWins);
 
-// ------------------------------------------------------------------ next --
+// -------------------------------------------------------------- shot map --
 
-d3.select("#next-text").html(
-  `The ten best teams were already at <b>${fmt2(last.top10_ratio)}</b> in ${last.season}, just past 1.5. ` +
-  `For them, a two is now worth slightly more than a three. If the rest of the league keeps following the top ` +
-  `teams, the next adjustment may run the other way: more shots at the rim, and fewer, better threes.`,
-);
+// 2025-26 half court: one square per square foot, sized by attempts and colored by
+// zone, so rim, short-range and mid-range twos read apart. Design after the shot map
+// in xkyang/NCAA-V2. Loaded separately so a failure leaves the other charts alone.
+const SM_ZONES = [
+  { id: "rim", name: "At the rim", range: "within 4 ft", points: 2 },
+  { id: "short", name: "Short range", range: "4–10 ft", points: 2 },
+  { id: "mid", name: "Mid-range", range: "beyond 10 ft", points: 2 },
+  { id: "three", name: "Threes", range: "beyond the arc", points: 3 },
+];
+function drawShotMap(data) {
+  const zones = SM_ZONES.map((z) => {
+    const { attempts, makes } = data.zones[z.id];
+    return { ...z, attempts, acc: makes / attempts, pps: (z.points * makes) / attempts };
+  });
+  const byId = new Map(zones.map((z) => [z.id, z]));
+  const total = d3.sum(zones, (z) => z.attempts);
+
+  // 10 px per foot, hoop at (0, 0), baseline 5.25 ft behind it, drawn out to 30 ft.
+  const FT = 10;
+  const BASE = -5.25;
+  const X = (ft) => (ft + 25) * FT;
+  const Y = (ft) => (ft - BASE) * FT;
+  const W = 50 * FT;
+  const H = Y(30);
+  const svg = d3.select("#sm-court").append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
+    .attr("aria-label", `Shot map of 2025–26. Points per shot: ${zones.map((z) => `${z.name.toLowerCase()} ${fmt2(z.pps)}`).join(", ")}.`);
+
+  const cells = data.cells.map(([x, y, zone, n, makes]) => ({ x: x - 25, y: y - 0.25, zone: byId.get(zone), n, makes }))
+    .filter((c) => c.y <= 30);
+  const full = d3.quantile(cells.map((c) => c.n).sort(d3.ascending), 0.96);
+  const side = (c) => FT * 0.94 * Math.max(0.16, Math.min(1, Math.sqrt(c.n / full)));
+  const squares = svg.append("g").selectAll("rect").data(cells).join("rect")
+    .attr("class", (c) => `sm-cell ${c.zone.id}`)
+    .attr("x", (c) => X(c.x) - side(c) / 2).attr("y", (c) => Y(c.y) - side(c) / 2)
+    .attr("width", side).attr("height", side)
+    .on("pointermove pointerdown", (event, c) => showTip(event,
+      `<div class="t-title">${c.zone.name}, ${Math.round(Math.hypot(c.x, c.y))} ft out</div>` +
+      tipRow("Attempts", d3.format(",")(c.n)) + tipRow("Go in", fmtPct0(c.makes / c.n))))
+    .on("pointerleave", hideTip);
+
+  const R3 = 22.146;
+  const C3 = 21.656;
+  const corner = Math.sqrt(R3 * R3 - C3 * C3);
+  svg.append("g").selectAll("path").data([
+    `M${X(-6)},0V${Y(BASE + 19)}H${X(6)}V0`,
+    `M${X(-6)},${Y(BASE + 19)}A${6 * FT},${6 * FT} 0 0 0 ${X(6)},${Y(BASE + 19)}`,
+    `M${X(-C3)},0V${Y(corner)}A${R3 * FT},${R3 * FT} 0 0 0 ${X(C3)},${Y(corner)}V0`,
+  ]).join("path").attr("class", "sm-line").attr("d", (d) => d);
+  svg.append("circle").attr("class", "sm-line").attr("cx", X(0)).attr("cy", Y(0)).attr("r", 0.75 * FT);
+  for (const r of [4, 10]) {
+    svg.append("circle").attr("class", "sm-ring").attr("cx", X(0)).attr("cy", Y(0)).attr("r", r * FT);
+    svg.append("text").attr("class", "sm-ring-label").attr("x", X(0)).attr("y", Y(r) + 5).attr("text-anchor", "middle").text(`${r} ft`);
+  }
+
+  // Zone rows double as buttons: hover or focus previews a zone, a click keeps it lit.
+  let pinned = null;
+  let preview = null;
+  const highlight = () => {
+    const on = preview ?? pinned;
+    squares.classed("dim", (c) => on && c.zone.id !== on);
+    rows.classed("dim", (z) => on && z.id !== on).attr("aria-pressed", (z) => String(z.id === pinned));
+  };
+  const best = d3.max(zones, (z) => z.pps);
+  const rows = d3.select("#sm-zones").selectAll("button").data(zones).join("button")
+    .attr("type", "button").attr("class", (z) => `sm-zone ${z.id}`).attr("aria-pressed", "false")
+    .html((z) => `<span class="sm-name">${z.name}<small>${z.range}</small></span>` +
+      `<span class="sm-pps">${fmt2(z.pps)}</span>` +
+      `<span class="sm-bar"><i style="width:${(z.pps / best) * 100}%"></i></span>` +
+      `<span class="sm-meta">${fmtPct0(z.acc)} go in, ${fmtPct0(z.attempts / total)} of all shots</span>`)
+    .on("pointerenter", (event, z) => { if (event.pointerType === "mouse") { preview = z.id; highlight(); } })
+    .on("pointerleave", () => { preview = null; highlight(); })
+    .on("focus", (event, z) => { if (event.target.matches(":focus-visible")) { preview = z.id; highlight(); } })
+    .on("blur", () => { preview = null; highlight(); })
+    .on("click", (event, z) => { pinned = pinned === z.id ? null : z.id; preview = null; highlight(); });
+  d3.select("#sm-zones").insert("p", ":first-child").attr("class", "sm-head").text("Points per shot");
+
+  d3.select("#sm-caption").text(
+    `${d3.format(",")(total)} shots from 2025–26, the only season with a location for almost every shot. ` +
+    "Each square is one square foot of the court; bigger squares mean more attempts. Select a zone to pick it out on the map.",
+  );
+}
+d3.json("data/shot_map_2026.json").then(drawShotMap).catch((err) => {
+  console.error(err);
+  d3.select(".shot-map").remove();
+  d3.select("#sm-caption").text("The shot map could not be loaded. Reload the page to try again.");
+});
 
 // --------------------------------------------------------------- scatter --
 
