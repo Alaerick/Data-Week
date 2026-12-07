@@ -569,6 +569,8 @@ function drawScatter(el, width) {
   svg.append("g").attr("class", "trail-layer");
   svg.append("g").attr("class", "dots");
   svg.append("path").attr("class", "league-mark");
+  // Direct label so the diamond reads as the average without the caption.
+  svg.append("text").attr("class", "league-label").attr("dx", 14).attr("dy", "0.35em").text("Average of all teams");
   updateScatter(false);
 }
 
@@ -605,9 +607,11 @@ function updateScatter(animate = true) {
   svg.select(".dots").selectAll("circle.top").raise();
   svg.select(".dots").selectAll("circle.match").raise();
 
-  const lg = league.find((d) => d.season === state.season);
+  // The diamond is the mean of every team shown this season.
+  const avg = { p2: d3.mean(data, (d) => d.p2), p3: d3.mean(data, (d) => d.p3) };
   const sym = d3.symbol(d3.symbolDiamond, 180);
-  svg.select(".league-mark").transition(t).attr("transform", `translate(${sx(lg.p3)},${sy(lg.p2)})`).attr("d", sym());
+  svg.select(".league-mark").transition(t).attr("transform", `translate(${sx(avg.p3)},${sy(avg.p2)})`).attr("d", sym());
+  svg.select(".league-label").raise().transition(t).attr("transform", `translate(${sx(avg.p3)},${sy(avg.p2)})`);
 
   // Trail across all seasons when the search matches exactly one team.
   const matchedIds = new Set(teams.filter(isMatch).map((d) => d.id));
@@ -623,7 +627,7 @@ function updateScatter(animate = true) {
   d3.select("#season-out").text(state.season);
   d3.select("#scatter-caption").html(
     `${state.season}: <b>${data.length}</b> teams, <b>${fmtPct0(below / data.length)}</b> below the line, so threes were their better shot. ` +
-    `<span style="color:var(--league)">◆</span> marks the average of the 254 teams (accuracy ratio ${fmt2(lg.ratio)}).`,
+    `<span style="color:var(--league)">◆</span> marks the average of all ${data.length} teams (accuracy ratio ${fmt2(avg.p2 / avg.p3)}).`,
   );
 }
 

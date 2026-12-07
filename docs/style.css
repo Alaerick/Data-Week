@@ -277,6 +277,7 @@ button:hover { border-color: var(--ink-2); }
 .dot.match { fill: var(--ink); fill-opacity: 1; stroke: var(--surface); stroke-width: 1.5; }
 .dot.dim { fill-opacity: .15; }
 .league-mark { fill: none; stroke: var(--league); stroke-width: 3; }
+.chart .league-label { fill: var(--league); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .trail { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-opacity: .6; }
 .trail-label { font-size: 11px !important; fill: var(--ink) !important; }
 
