@@ -4,14 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Closing in on 1.5</title>
-  <meta name="description" content="An analysis of scoring efficiency in NCAA women's basketball. 2014–2026.">
+  <meta name="description" content="An analysis of scoring efficiency in NCAA women's basketball. 2017–2026.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Public+Sans:ital,wght@0,400..700;1,400&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
   </script>
   <script type="module" src="main.js"></script>
 </head>
@@ -22,7 +25,7 @@
       <p class="dek">An analysis of scoring efficiency in NCAA women's basketball</p>
     </div>
     <div class="hero-stats">
-      <p class="hero-meta">NCAA Division I women's basketball · 2014–2026</p>
+      <p class="hero-meta">NCAA Division I women's basketball · 2017–2026</p>
     </div>
     <div class="hero-visual">
       <svg class="court" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -41,7 +44,7 @@
 
   <main>
     <section id="mechanism">
-      <p>Over the course of the 2014-2026 seasons, teams have increased the number of three point attempts relative to two point attempts. Making three point shot
+      <p>Over the course of the 2017-2026 seasons, teams have increased the number of three point attempts relative to two point attempts. Making three point shot
         attempts more common, decreasing accuracy on three point shots overall. Meanwhile two point shots have been attempted less, making their overall accuracy higher over time.
       </p>
       <div class="small-multiples">
@@ -74,27 +77,22 @@
     </section>
 
     <section id="wins" class="wide">
-      <h2>Why a balanced approach pays off</h2>
-      <p>As shown below, every column is a season, from 2014 on the left to 2026 on the right. In general teams closer to the 1.5 ratio tend to have a higher win rate than teams on either extreme.
-        That gives every team a reason to move toward a more balanced approach, and as the next charts show, they did.
-      </p>
-      <div class="legend">
-        <span>Average win rate</span>
-        <span class="heat-scale">35%<i></i>65%</span>
-      </div>
-      <div class="chart" id="wins-chart"></div>
-      <p class="caption">Average win % of the teams in each cell. Hover a cell for the number of teams.
-        Cells with fewer than 5 teams are left blank. In 2014–2016 the data covers only about 66 teams,
-        mostly stronger programs, so most cells in those years are above 50%.</p>
+      <h2>Teams near 1.5 tend to win a little more</h2>
+      <p>Each dot is one team's season from 2016–17 to 2025–26, placed by how often it won. Rows group teams by
+        their accuracy ratio, and the dark mark is each row's average. Teams between 1.4 and 1.6 won about 52% of
+        their games, against 46–47% for teams at either extreme. The spread inside every row is wide, though:
+        plenty of unbalanced teams won often, so balance helps but does not decide a season on its own.</p>
+      <div class="chart" id="wins-strip"></div>
+      <p class="caption" id="strip-caption"></p>
     </section>
 
     <section id="convergence">
-      <h2>Twelve seasons of closing the gap</h2>
-      <p>Each season's accuracy ratio for all of Division I. In 2014 threes were clearly
+      <h2>Nine seasons of closing the gap</h2>
+      <p>Each season's accuracy ratio for the same 254 teams. In 2017 threes were clearly
         underused; by 2026 the league sits almost exactly on 1.5. The season's ten best
         teams by win percentage got there first.</p>
       <div class="legend">
-        <span><i class="sw league-bg"></i>All D-I teams</span>
+        <span><i class="sw league-bg"></i>All 254 teams</span>
         <span><i class="sw top-bg"></i>Top 10 teams by win %</span>
         <span><i class="sw band-bg"></i>Middle 50% of teams</span>
       </div>
@@ -119,7 +117,7 @@
         <output id="season-out"></output>
         <input type="search" id="team-search" list="team-names" placeholder="Highlight a team…" aria-label="Highlight a team">
         <datalist id="team-names"></datalist>
-        <label class="check"><input type="checkbox" id="top10" checked> Ring the top 10</label>
+        <label class="check"><input type="checkbox" id="top10" checked> Highlight the top 10</label>
       </div>
       <div class="chart" id="scatter"></div>
       <p class="caption" id="scatter-caption"></p>
@@ -131,10 +129,26 @@
         In 2025–26 a two at the rim was the most valuable shot on the court, while twos from short range and
         mid-range were worth less than a three.</p>
       <div class="shot-map">
-        <div class="chart sm-court" id="sm-court"></div>
+        <div class="sm-left">
+          <div class="sm-metric" id="sm-metric" role="group" aria-label="Bar height shows" hidden>
+            <span>Bar height:</span>
+            <button type="button" data-metric="attempts" aria-pressed="true">Attempts</button>
+            <button type="button" data-metric="accuracy" aria-pressed="false">Accuracy</button>
+            <button type="button" data-metric="pps" aria-pressed="false">Points per shot</button>
+          </div>
+          <div class="chart sm-court" id="sm-court"></div>
+        </div>
         <div class="sm-zones" id="sm-zones" role="group" aria-label="Highlight a zone"></div>
       </div>
       <p class="caption" id="sm-caption"></p>
+    </section>
+
+    <section id="summary">
+      <h2>So, are teams closing in on 1.5?</h2>
+      <p>Yes. For the 254 teams that played every season from 2016–17 on, the accuracy ratio rose from 1.39 to 1.48,
+        and in 2025–26 a two and a three were worth almost exactly the same per shot. Choosing between twos and
+        threes no longer separates teams. Which twos they take does: a shot at the rim returned 1.17 points,
+        a mid-range two 0.66.</p>
     </section>
 
     <section id="methods" class="methods">
@@ -142,12 +156,15 @@
       <ul>
         <li><b>Source:</b> the Love Data Week 2026 NCAA Women's Basketball data files
           (<code>team_box</code> table, one row per team per game).</li>
-        <li><b>Seasons:</b> 2014–2026. Earlier seasons have too few games to use. The data covers
-          only about 66 teams per season in 2014–2016 and 348+ from 2017 on. The dotted line on each chart marks that change. The original dataset goes from 2006-2026, the data before 2014 is too limited, with as low as only 10 games in 2013, so it's not included.</li>
-        <li><b>Teams:</b> a team-season counts if the team played at least 20 games. 2-point and 3-point
-          accuracy are totals across all of a team's games (total makes ÷ total attempts), not
-          averages of per-game percentages.</li>
-        <li><b>Top 10:</b> the ten teams with the best win percentage each season.</li>
+        <li><b>Seasons:</b> 2016–17 to 2025–26, labeled by the year each season ends. The original dataset goes back to
+          2006, but before 2017 it covers only about 66 teams a season, and before 2014 as few as 10 games, so those
+          seasons are left out.</li>
+        <li><b>Teams:</b> a team-season counts if the team played at least 20 games. The season-by-season line charts
+          use the same 254 teams throughout: those with 20+ games in all ten seasons. Otherwise teams entering or
+          leaving the data, as in the shortened 2020–21 season, would show up as changes in how the game is played.
+          The win-rate dots and the team scatter use every team in each season. 2-point and 3-point accuracy are totals
+          across all of a team's games (total makes ÷ total attempts), not averages of per-game percentages.</li>
+        <li><b>Top 10:</b> the ten teams with the best win percentage each season (among the 254 in the line charts).</li>
         <li><b>Limits:</b> the 1.5 rule compares points per attempt only. It ignores free throws
           and and-ones (more common on twos), offensive rebounds after misses, and shot-clock
           situations, so the true break-even point for a given team may be a little above or
@@ -155,14 +172,13 @@
         <li><b>Header animation:</b> every made shot of the 2025–26 season (285,834, free throws
           excluded) from the <code>play_by_play</code> table, released in game-date order from its
           recorded court location. Gray is a 2-pointer, gold a 3-pointer. The flight paths are drawn
-          arcs, not tracked ball paths. The two tags on the court step through every season from 2013–14 to 2025–26,
-          showing Division I's points per shot and accuracy on 2-pointers and on threes from team box scores
-          (the same numbers as the charts below), and the floor inside and beyond the arc glows by those values.
-          Only 2025–26 records a location for almost every shot, so the flying shots are from that season for visual representation.</li>
+          arcs, not tracked ball paths. The two tags give the same season's points per shot and accuracy on
+          2-pointers and threes, from all located attempts (the same shots as the shot map).</li>
         <li><b>Shot map:</b> every located field-goal attempt of 2025–26 from the <code>play_by_play</code> table,
           makes and misses, free throws excluded. Locations are recorded to the nearest foot. Twos are split by distance
-          from the hoop: at the rim is within 4 ft, short range 4–10 ft, mid-range beyond 10 ft. Shots from more than
-          30 ft are counted but not drawn.</li>
+          from the hoop: at the rim is within 4 ft, short range 4–10 ft, mid-range beyond 10 ft. Each bar is one square
+          foot, and its height is the number of attempts from there, to scale. Shots from more than 30 ft are counted
+          but not drawn.</li>
         <li><b>Code:</b> <code>scripts/export_data.py</code> builds the JSON in
           <code>docs/data/</code>. The charts use D3.</li>
       </ul>

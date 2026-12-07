@@ -13,15 +13,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = ROOT / "basketball.db"
 OUT = ROOT / "docs" / "data"
 
-# Pre-2014 seasons have only 10-1,184 team-games and are left out entirely.
-MIN_SEASON = 2014
+# Before 2016-17 the data covers only ~66 teams a season (and before 2013-14 as few
+# as 10 games), so every chart starts at 2017.
+MIN_SEASON = 2017
 # Teams need at least this many games in a season to count, so a handful of
 # games can't produce an extreme ratio.
 MIN_GAMES = 20
 TOP_N = 10
-# Ratio bands used for the "does balance win?" and "did teams adjust?" views.
-BANDS = [0, 1.3, 1.4, 1.5, 1.6, 1.7, 9]
-BAND_LABELS = ["< 1.3", "1.3–1.4", "1.4–1.5", "1.5–1.6", "1.6–1.7", "> 1.7"]
 
 
 def round_floats(obj, digits=4):
@@ -70,7 +68,6 @@ def main():
     teams["p3"] = teams.m3 / teams.a3
     teams["ratio"] = teams.p2 / teams.p3
     teams["share3"] = teams.a3 / (teams.a2 + teams.a3)
-    teams["band"] = pd.cut(teams.ratio, BANDS, labels=BAND_LABELS)
     # Top 10 by win% each season (ties broken by more games played).
     teams["top10"] = False
     for season, group in teams.groupby("season"):
@@ -78,9 +75,19 @@ def main():
         teams.loc[top, "top10"] = True
 
     # --- league.json: one row per season ------------------------------------
+    # Season-to-season lines use a fixed group: the teams with 20+ games in every
+    # season from MIN_SEASON on. Otherwise teams entering or leaving the data (the
+    # 2020-21 COVID season, for one) show up as changes in play.
+    seasons_needed = teams.season.nunique()
+    per_team = teams.groupby("team_id").season.nunique()
+    panel = teams[teams.team_id.isin(per_team[per_team == seasons_needed].index)].copy()
+    panel["panel_top10"] = False
+    for season, group in panel.groupby("season"):
+        top = group.sort_values(["win_pct", "games"], ascending=False).head(TOP_N).index
+        panel.loc[top, "panel_top10"] = True
     league = []
-    for season, g in teams.groupby("season"):
-        top = g[g.top10]
+    for season, g in panel.groupby("season"):
+        top = g[g.panel_top10]
         p2, p3 = g.m2.sum() / g.a2.sum(), g.m3.sum() / g.a3.sum()
         tp2, tp3 = top.m2.sum() / top.a2.sum(), top.m3.sum() / top.a3.sum()
         league.append({
@@ -118,23 +125,6 @@ def main():
         }
         for r in rows.itertuples()
     ])
-
-    # --- winpct.json: win% by ratio band, every season plus all pooled ----
-    def band_wins(df):
-        g = df.groupby("band", observed=False)["win_pct"].agg(["size", "mean"]).reset_index()
-        return [
-            {"band": str(r.band), "n": int(r.size), "win_pct": None if r.size == 0 else float(r.mean)}
-            for r in g.itertuples()
-        ]
-
-    write("winpct.json", {
-        "bands": BAND_LABELS,
-        "seasons": [
-            {"season": int(season), "cells": band_wins(g)}
-            for season, g in teams.groupby("season")
-        ],
-        "pooled": band_wins(teams),
-    })
 
     # --- shot_map_2026.json: 2025-26 attempts and makes by court location --
     # Located field goals only (no free throws), one cell per square foot. The

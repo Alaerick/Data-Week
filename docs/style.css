@@ -165,7 +165,7 @@ h1 {
 .dek { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.45; color: var(--chalk); opacity: .92; margin: 0; max-width: 30em; text-wrap: pretty; }
 .hero-meta { font-size: 14px; color: var(--chalk); opacity: .72; margin: 18px 0 0; }
 
-/* Zone tags pinned to the header court: each zone's points per shot so far. */
+/* Tags pinned to the header court: 2025-26 points per shot on twos and threes. */
 .court-overlay { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
 .zone-tag {
   position: absolute; left: 0; top: 0; display: grid; justify-items: center; text-align: center;
@@ -174,30 +174,22 @@ h1 {
 }
 /* Tags that open sideways: the dot stays on the spot, the text runs away from it. */
 .zone-tag.side-right { justify-items: start; text-align: left; margin-left: -6px; }
-.zone-tag.side-left { justify-items: end; text-align: right; margin-left: calc(-9.5em + 6px); }
 .zone-tag::after {
   /* the spot on the floor the numbers describe */
   content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--chalk); margin-top: 5px;
   box-shadow: 0 0 0 3px rgb(0 0 0 / .55);
 }
 .zt-value { font-size: 12px; opacity: .85; white-space: nowrap; }
-.zt-value b { font: 800 clamp(22px, 2.3vw, 30px)/1 var(--font-display); font-stretch: 110%; opacity: 1; margin-right: 2px; }
+.zt-value b { font: 800 clamp(22px, 2.3vw, 30px)/1 var(--font-display); font-stretch: 110%; margin-right: 2px; }
 .zone-tag.is-three .zt-value b, .zone-tag.is-three .zt-label { color: var(--three); }
 .zt-label { font-size: 13px; font-weight: 600; line-height: 1.25; margin-top: 2px; }
-.zt-acc { font-size: 12px; line-height: 1.25; opacity: .7; min-height: 1.25em; }
-.court-date, .court-key { position: absolute; margin: 0; font-size: 13px; color: var(--chalk); text-shadow: 0 1px 2px rgb(0 0 0 / .9); }
-.court-date { left: 18px; bottom: 14px; display: grid; gap: 2px; }
-.court-season { font-weight: 600; font-size: 15px; }
-.court-source { font-size: 12px; opacity: .75; }
-.court-key { right: 18px; bottom: 14px; color: var(--gold); }
-.court-overlay { transition: none; }
+.zt-acc { font-size: 12px; line-height: 1.25; opacity: .7; }
+.court-date { position: absolute; left: 18px; bottom: 14px; margin: 0; font-size: 13px; font-weight: 600; color: var(--chalk); text-shadow: 0 1px 2px rgb(0 0 0 / .9); }
 @media (max-width: 640px) {
   .zone-tag { width: 7.6em; margin-left: -3.8em; margin-top: -3.2em; }
   .zone-tag.side-right { margin-left: -6px; }
-  .zone-tag.side-left { margin-left: calc(-7.6em + 6px); }
   .zt-value b { font-size: 20px; }
   .zt-value, .zt-label, .zt-acc { font-size: 11px; }
-  .court-key { left: 18px; right: auto; bottom: 58px; }
 }
 
 /* ---- Reading column and section rhythm ---- */
@@ -280,7 +272,8 @@ button:hover { border-color: var(--ink-2); }
 .region-label { font-weight: 600; font-size: 13px !important; }
 .year-label { font-size: 72px !important; font-weight: 800; fill: var(--grid) !important; }
 .dot { fill: var(--dot); fill-opacity: .55; stroke: none; }
-.dot.top { stroke: var(--top); stroke-width: 2; fill-opacity: .8; }
+/* Top 10: solid gold with a dark outline, drawn larger and on top, so they stand out. */
+.dot.top { fill: var(--top); fill-opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
 .dot.match { fill: var(--ink); fill-opacity: 1; stroke: var(--surface); stroke-width: 1.5; }
 .dot.dim { fill-opacity: .15; }
 .league-mark { fill: none; stroke: var(--league); stroke-width: 3; }
@@ -398,3 +391,23 @@ button:hover { border-color: var(--ink-2); }
   .shot-map { grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 28px; padding: 22px 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .sm-cell, .sm-zone { transition: none; } }
+
+/* Wins: one dot per team-season (adapted from Huanyu/docs/style.css). */
+.strip-focus { fill: var(--three); opacity: .12; }
+.strip-dot { fill-opacity: .5; }
+.strip-dot.two { fill: var(--two); }
+.strip-dot.three { fill: var(--three); fill-opacity: .7; }
+.strip-dot:hover { fill-opacity: 1; stroke: var(--ink); }
+.strip-mean { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+.chart .strip-mean-label { font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.chart .strip-n { fill: var(--muted); font-weight: 400; }
+.sm-left { min-width: 0; display: grid; gap: 10px; align-content: start; }
+.sm-metric { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: #c4bfc0; }
+.sm-metric[hidden] { display: none; }
+.sm-metric span { margin-right: 4px; }
+.sm-metric button { font-size: 13px; padding: 4px 12px; border-radius: 999px; color: #f5f3ee; background: transparent; border-color: #4a4843; }
+.sm-metric button[aria-pressed="true"] { background: #cfb991; border-color: #cfb991; color: #0b0b0c; }
+.sm-metric button:focus-visible { outline-color: #f5f3ee; }
+.sm-court .sm-canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+.sm-court.is-3d { cursor: grab; }
+@media (pointer: coarse) { .sm-court.is-3d { cursor: auto; } }

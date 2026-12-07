@@ -1,6 +1,5 @@
 /* global d3 */
 const BREAK_EVEN = 1.5;
-const COVERAGE_BREAK = 2017; // ~66 teams/season before, 348+ from here on
 
 const fmtPct = d3.format(".1%");
 const fmtPct0 = d3.format(".0%");
@@ -8,10 +7,9 @@ const fmt2 = d3.format(".2f");
 
 let league;
 let teams;
-let winpct;
 try {
-  [league, teams, winpct] = await Promise.all(
-    ["league", "teams", "winpct"].map((n) => d3.json(`data/${n}.json`)),
+  [league, teams] = await Promise.all(
+    ["league", "teams"].map((n) => d3.json(`data/${n}.json`)),
   );
 } catch (err) {
   // Without data every chart would render blank; say so instead.
@@ -62,12 +60,6 @@ function responsive(selector, draw) {
   return () => width && draw(el, width);
 }
 
-function coverageMarker(svg, x, top, bottom, label) {
-  const cx = (x(COVERAGE_BREAK - 1) + x(COVERAGE_BREAK)) / 2;
-  svg.append("line").attr("class", "coverage-line").attr("x1", cx).attr("x2", cx).attr("y1", top).attr("y2", bottom);
-  svg.append("text").attr("class", "coverage-label").attr("x", cx + 4).attr("y", top + 10).text(label);
-}
-
 // Season line chart with optional reference line, shaded band and hover readout.
 function lineChart(el, width, { series, yFormat, height = 280, ref, band, compact = false }) {
   const m = { t: 14, r: 12, b: 28, l: compact ? 40 : 46 };
@@ -83,7 +75,6 @@ function lineChart(el, width, { series, yFormat, height = 280, ref, band, compac
   const tickEvery = width < 420 ? 4 : width < 640 ? 2 : 1;
   svg.append("g").attr("class", "axis").attr("transform", `translate(0,${height - m.b})`)
     .call(d3.axisBottom(x).tickValues(league.map((d) => d.season).filter((s, i) => i % tickEvery === 0)).tickFormat(d3.format("d")));
-  coverageMarker(svg, x, m.t, height - m.b, compact ? "more teams →" : "more teams in data →");
 
   if (band) {
     svg.append("path").datum(league).attr("fill", band.color).attr("opacity", 0.14)
@@ -245,8 +236,8 @@ function updateCourt(p2, p3) {
   cvThree.style("fill-opacity", courtGlow(pps3));
   cvTwoRing.classed("on", !even && pps2 > pps3);
   cvThreeRing.classed("on", !even && pps3 > pps2);
-  cvBest2.style("opacity", !even && pps2 > pps3 ? 1 : 0);
-  cvBest3.style("opacity", !even && pps3 > pps2 ? 1 : 0);
+  cvBest2.style("opacity", even || pps2 > pps3 ? 1 : 0).text(even ? "≈ about even" : "★ better shot");
+  cvBest3.style("opacity", even || pps3 > pps2 ? 1 : 0).text(even ? "≈ about even" : "★ better shot");
   twoDots.classed("on", (d, i) => i < Math.round(p2 * 100));
   threeDots.classed("on", (d, i) => i < Math.round(p3 * 100));
   cvPps2.text(fmt2(pps2));
@@ -288,7 +279,7 @@ responsive("#explainer-chart", drawExplainerChart);
 
 responsive("#ratio-chart", (el, w) => lineChart(el, w, {
   series: [
-    { key: "ratio", label: "All D-I", color: "var(--league)" },
+    { key: "ratio", label: "All 254 teams", color: "var(--league)" },
     { key: "top10_ratio", label: "Top 10", color: "var(--top)", dash: "6 4" },
   ],
   band: { lo: "q1_ratio", hi: "q3_ratio", color: "var(--league)" },
@@ -319,93 +310,72 @@ responsive("#p2-chart", (el, w) => lineChart(el, w, {
 
 // ------------------------------------------------------------------- wins --
 
-// Season × ratio-band grid; cell color shows average win%.
-const MIN_CELL_TEAMS = 5;
-// One hue, light to deep, so the grid never reuses the blue (twos) / orange (threes) code.
-// Ends come from CSS tokens so the scale follows light/dark mode.
-const HEAT_DOMAIN = [0.35, 0.65];
-let heatColor;
-let heatText;
-function updateHeatScale() {
-  const css = getComputedStyle(document.documentElement);
-  const scale = d3.scaleLinear().domain(HEAT_DOMAIN)
-    .range([css.getPropertyValue("--heat-lo").trim(), css.getPropertyValue("--heat-hi").trim()])
-    .interpolate(d3.interpolateLab).clamp(true);
-  heatColor = scale;
-  heatText = (v) => (d3.lab(scale(v)).l > 58 ? "#1a1710" : "#ffffff");
-}
-// 2014–2016 cover only ~66 teams, so those columns are grouped, muted and labeled.
-const isLimited = (season) => season < COVERAGE_BREAK;
-
-function drawWins(el, width) {
-  updateHeatScale();
-  // Seasons run left to right; the limited-data seasons and the pooled "All" column sit apart.
-  const cols = [...winpct.seasons.map((s) => ({ label: String(s.season), cells: s.cells, limited: isLimited(s.season) })),
-    { label: "All", cells: winpct.pooled, pooled: true }];
+// One dot per team-season, in rows by accuracy ratio, placed by win rate; each
+// row's average is marked. Adapted from Huanyu/docs/main.js.
+const BAND_LABELS = ["< 1.3", "1.3–1.4", "1.4–1.5", "1.5–1.6", "1.6–1.7", "> 1.7"];
+const bandIndex = (r) => (r < 1.3 ? 0 : r < 1.4 ? 1 : r < 1.5 ? 2 : r < 1.6 ? 3 : r < 1.7 ? 4 : 5);
+const stripData = teams.map((d) => ({ ...d, ratio: d.p2 / d.p3, band: bandIndex(d.p2 / d.p3) }));
+const stripMeans = d3.rollup(stripData, (v) => ({ win: d3.mean(v, (d) => d.win_pct), n: v.length }), (d) => d.band);
+// Stable vertical jitter per team-season, so dots don't jump on redraw.
+const jitter = (d) => { const h = Math.sin(d.id * 12.9898 + d.season * 78.233) * 43758.5453; return h - Math.floor(h); };
+let stripRevealed = false;
+function drawStrip(el, width) {
   const narrow = width < 560;
-  const m = { t: 46, r: 4, b: 12, l: narrow ? 56 : 168 };
-  const gap = narrow ? 6 : 12;
-  const rowH = 34;
-  // Highest ratio on top, so "twos better" sits above the 1.5 line.
-  const bands = [...winpct.bands].reverse();
-  const height = m.t + bands.length * rowH + m.b;
+  const m = { t: 30, r: 64, b: 34, l: narrow ? 62 : 176 };
+  const rowH = narrow ? 44 : 54;
+  const height = m.t + 6 * rowH + m.b;
   const svg = d3.select(el).html("").append("svg").attr("width", width).attr("height", height);
-  const firstFull = cols.findIndex((c) => !c.limited);
-  const colW = (width - m.l - m.r - 2 * gap) / cols.length;
-  const colX = (i) => m.l + i * colW + (i >= firstFull ? gap : 0) + (cols[i].pooled ? gap : 0);
-  const y = d3.scaleBand().domain(bands).range([m.t, height - m.b]).paddingInner(0.08);
-  const cellW = colW * 0.92;
-  const showText = cellW >= 30;
-
-  svg.append("g").selectAll("text").data(cols).join("text")
-    .attr("class", (c) => (c.pooled ? "pooled-label" : c.limited ? "row-label limited-label" : "row-label"))
-    .attr("x", (c, i) => colX(i) + cellW / 2).attr("y", m.t - 8).attr("text-anchor", "middle")
-    .text((c) => (narrow && !c.pooled ? `'${c.label.slice(2)}` : c.label));
-  svg.append("g").selectAll("text").data(bands).join("text")
-    .attr("x", m.l - 8).attr("y", (b) => y(b) + y.bandwidth() / 2).attr("dy", "0.35em").attr("text-anchor", "end")
-    .text((b) => b);
-
-  // Bracket over the limited-data seasons.
-  const lx0 = colX(0);
-  const lx1 = colX(firstFull - 1) + cellW;
-  svg.append("path").attr("class", "limited-bracket")
-    .attr("d", `M${lx0},${m.t - 22}V${m.t - 27}H${lx1}V${m.t - 22}`);
-  svg.append("text").attr("class", "limited-note").attr("x", (lx0 + lx1) / 2).attr("y", m.t - 32).attr("text-anchor", "middle")
-    .text(narrow ? "~66 teams" : "Limited data (~66 teams)");
-
-  // Break-even divider between the 1.5–1.6 and 1.4–1.5 rows.
-  const by = y(bands.find((b) => b.startsWith("1.4"))) - (y.step() * y.paddingInner()) / 2;
-  svg.append("line").attr("class", "ref-line").attr("x1", narrow ? 0 : 4).attr("x2", width - m.r).attr("y1", by).attr("y2", by);
-  if (!narrow) {
-    svg.append("text").attr("class", "ref-label").attr("x", 4).attr("y", by - 8).text("↑ twos better");
-    svg.append("text").attr("class", "ref-label").attr("x", 4).attr("y", by + 16).text("↓ threes better");
-    svg.append("text").attr("x", 4).attr("y", m.t - 8).style("font-weight", 600).text("Accuracy ratio");
-  }
-
-  cols.forEach((col, i) => {
-    const g = svg.append("g").attr("transform", `translate(${colX(i)},0)`)
-      .attr("class", col.limited ? "limited" : null);
-    const cells = g.selectAll("g").data(col.cells).join("g").attr("transform", (d) => `translate(0,${y(d.band)})`);
-    const ok = (d) => d.n >= MIN_CELL_TEAMS && d.win_pct != null;
-    cells.append("rect").attr("width", cellW).attr("height", y.bandwidth()).attr("rx", 3)
-      .attr("class", (d) => (ok(d) ? null : "cell-empty"))
-      .style("fill", (d) => (ok(d) ? heatColor(d.win_pct) : null))
-      .on("pointermove pointerdown", (event, d) => showTip(event,
-        `<div class="t-title">${col.pooled ? "All seasons" : col.label} · accuracy ratio ${d.band}</div>` +
-        tipRow("Teams", d.n) + tipRow("Avg. win %", d.win_pct == null ? "–" : fmtPct(d.win_pct)) +
-        (col.limited ? `<div class="t-note">Limited data: ~66 teams this season</div>` : "")))
-      .on("pointerleave", hideTip);
-    if (showText) {
-      cells.filter(ok).append("text").attr("class", "cell-text")
-        .attr("x", cellW / 2).attr("y", y.bandwidth() / 2).attr("dy", "0.35em").attr("text-anchor", "middle")
-        .style("font-weight", col.pooled ? 700 : 400).style("pointer-events", "none")
-        .style("fill", (d) => (col.limited ? "var(--ink-2)" : heatText(d.win_pct)))
-        .text((d) => fmtPct0(d.win_pct));
-    }
+  const x = d3.scaleLinear().domain([0, 1]).range([m.l, width - m.r]);
+  const rowTop = (b) => m.t + (5 - b) * rowH; // highest ratio on top
+  svg.append("rect").attr("class", "strip-focus").attr("x", m.l - 8).attr("y", rowTop(3) + 2)
+    .attr("width", width - m.l - m.r + 16).attr("height", 2 * rowH - 4).attr("rx", 8);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${height - m.b})`)
+    .call(d3.axisBottom(x).tickValues([0, 0.25, 0.5, 0.75, 1]).tickFormat(fmtPct0));
+  svg.append("text").attr("x", (m.l + width - m.r) / 2).attr("y", height - 2).attr("text-anchor", "middle").text("Season win rate");
+  svg.append("line").attr("class", "ref-line").attr("x1", x(0.5)).attr("x2", x(0.5)).attr("y1", m.t - 6).attr("y2", height - m.b);
+  svg.append("text").attr("class", "ref-label").attr("x", width - m.r + 8).attr("y", m.t - 12).text("avg.");
+  BAND_LABELS.forEach((label, b) => {
+    const t = svg.append("text").attr("x", m.l - 16).attr("y", rowTop(b) + rowH / 2).attr("dy", "0.35em").attr("text-anchor", "end");
+    t.append("tspan").style("font-weight", 600).text(narrow ? label : `Ratio ${label}`);
+    if (!narrow) t.append("tspan").attr("class", "strip-n").text(`  ${stripMeans.get(b)?.n ?? 0} teams`);
   });
+  // Break-even line between the 1.4–1.5 and 1.5–1.6 rows.
+  const by = rowTop(2);
+  svg.append("line").attr("class", "ref-line").attr("x1", narrow ? 0 : 8).attr("x2", width - m.r).attr("y1", by).attr("y2", by);
+
+  const dots = svg.append("g").selectAll("circle").data(stripData).join("circle")
+    .attr("class", (d) => `strip-dot ${d.band >= 3 ? "two" : "three"}`).attr("r", narrow ? 1.8 : 2.4)
+    .attr("cx", (d) => x(d.win_pct)).attr("cy", (d) => rowTop(d.band) + 8 + jitter(d) * (rowH - 16))
+    .on("pointermove pointerdown", (event, d) => showTip(event,
+      `<div class="t-title">${d.name} · ${d.season}</div>` +
+      tipRow("Accuracy ratio", fmt2(d.ratio)) + tipRow("Win %", `${fmtPct0(d.win_pct)} (${d.games} g)`)))
+    .on("pointerleave", hideTip);
+  const means = svg.append("g").selectAll("g").data([...stripMeans]).join("g");
+  means.append("line").attr("class", "strip-mean").attr("x1", ([, v]) => x(v.win)).attr("x2", ([, v]) => x(v.win))
+    .attr("y1", ([b]) => rowTop(b) + 5).attr("y2", ([b]) => rowTop(b) + rowH - 5);
+  means.append("text").attr("class", "strip-mean-label").attr("x", width - m.r + 8)
+    .attr("y", ([b]) => rowTop(b) + rowH / 2).attr("dy", "0.35em").text(([, v]) => fmtPct0(v.win));
+
+  // The first time the chart scrolls into view, the dots spread out from 50%.
+  if (!reduceMotion && !stripRevealed) {
+    dots.attr("cx", x(0.5)).style("opacity", 0);
+    means.style("opacity", 0);
+    const io = new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      stripRevealed = true;
+      dots.transition().delay((d) => jitter(d) * 500).duration(900).ease(d3.easeCubicOut)
+        .attr("cx", (d) => x(d.win_pct)).style("opacity", null);
+      means.transition().delay(1100).duration(500).style("opacity", 1);
+    }, { threshold: 0.3 });
+    io.observe(el);
+  }
 }
-const redrawWins = responsive("#wins-chart", drawWins);
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawWins);
+responsive("#wins-strip", drawStrip);
+d3.select("#strip-caption").text(
+  `Each dot is one team's season, ${teams[0] ? d3.min(teams, (d) => d.season) : ""}–${last.season} ` +
+  `(${d3.format(",")(stripData.length)} team-seasons). Gold dots got more from threes, gray from twos. ` +
+  "The dark mark is each row's average win rate; the shaded rows are the two closest to 1.5.");
 
 // -------------------------------------------------------------- shot map --
 
@@ -443,8 +413,10 @@ function drawShotMap(data) {
   const Y = (ft) => (ft - BASE) * FT;
   const W = 50 * FT;
   const H = Y(30);
-  const svg = d3.select("#sm-court").append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
+  const courtEl = d3.select("#sm-court").attr("role", "img")
     .attr("aria-label", `Shot map of 2025–26. Points per shot: ${[...zones, allTwos].map((z) => `${z.name.toLowerCase()} ${fmt2(z.pps)}`).join(", ")}.`);
+  // Flat map first; it stays if the 3D version below cannot start.
+  const svg = courtEl.append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("aria-hidden", "true");
 
   const cells = data.cells.map(([x, y, zone, n, makes]) => ({ x: x - 25, y: y - 0.25, zone: byId.get(zone), n, makes }))
     .filter((c) => c.y <= 30);
@@ -476,10 +448,12 @@ function drawShotMap(data) {
   // Zone rows double as buttons: hover or focus previews a zone, a click keeps it lit.
   let pinned = null;
   let preview = null;
+  let map3d = null;
   const highlight = () => {
     const on = listed.find((z) => z.id === (preview ?? pinned));
     const lit = new Set(on?.members ?? []);
     squares.classed("dim", (c) => on && !lit.has(c.zone.id));
+    map3d?.highlight(on ? lit : null);
     rows.classed("dim", (z) => on && z !== on && !(z.members.length === 1 && lit.has(z.id)))
       .attr("aria-pressed", (z) => String(z.id === pinned));
   };
@@ -497,10 +471,41 @@ function drawShotMap(data) {
     .on("click", (event, z) => { pinned = pinned === z.id ? null : z.id; preview = null; highlight(); });
   d3.select("#sm-zones").insert("p", ":first-child").attr("class", "sm-head").text("Points per shot");
 
-  d3.select("#sm-caption").text(
+  const caption = (how) => d3.select("#sm-caption").text(
     `${d3.format(",")(total)} shots from 2025–26, the only season with a location for almost every shot. ` +
-    "Each square is one square foot of the court; bigger squares mean more attempts. Select a zone to pick it out on the map.",
+    `${how} Select a zone to pick it out on the map.`,
   );
+  const drag = window.matchMedia("(pointer: coarse)").matches ? "" : " Drag to turn the court.";
+  const metricCaption = {
+    attempts: "Each bar is one square foot of the court, and its height is the number of attempts from there, to scale.",
+    accuracy: "Bar height is the share of shots from that spot that went in, from 0%. Spots with fewer than 100 attempts are flat and gray.",
+    pps: "Bar height is points per shot from that spot (accuracy × 2 or 3), from 0. Spots with fewer than 100 attempts are flat and gray.",
+  };
+  caption("Each square is one square foot of the court; bigger squares mean more attempts.");
+
+  // 3D bars: height is attempts, to scale. Same colors as the flat map.
+  const zoneColors = { rim: "#ffffff", short: "#a9a49e", mid: "#6f6b67", three: "#cfb991" };
+  import("./shot-map-3d.js")
+    .then((mod) => {
+      map3d = mod.mountShotMap3D(courtEl.node(), cells, zoneColors, (c, event) => {
+        if (!c) return hideTip(event);
+        showTip(event, `<div class="t-title">${c.zone.name}, ${Math.round(Math.hypot(c.x, c.y))} ft out</div>` +
+          tipRow("Attempts", d3.format(",")(c.n)) + tipRow("Go in", fmtPct0(c.makes / c.n)));
+      });
+      svg.style("display", "none");
+      courtEl.classed("is-3d", true);
+      caption(metricCaption.attempts + drag);
+      // Bar height switch: attempts, accuracy or points per shot.
+      const metricButtons = d3.selectAll("#sm-metric button").on("click", function () {
+        const next = this.dataset.metric;
+        metricButtons.attr("aria-pressed", function () { return String(this.dataset.metric === next); });
+        map3d.setMetric(next);
+        caption(metricCaption[next] + drag);
+      });
+      d3.select("#sm-metric").attr("hidden", null);
+      highlight();
+    })
+    .catch((err) => console.warn("3D shot map unavailable; showing the flat map.", err));
 }
 d3.json("data/shot_map_2026.json").then(drawShotMap).catch((err) => {
   console.error(err);
@@ -596,7 +601,8 @@ function updateScatter(animate = true) {
     .on("pointerleave", hideTip)
     .transition(t)
     .attr("cx", (d) => sx(d.p3)).attr("cy", (d) => sy(d.p2))
-    .attr("r", (d) => (isMatch(d) ? 6.5 : 4.5));
+    .attr("r", (d) => (isMatch(d) ? 6.5 : state.rings && d.top10 ? 6 : 4.5));
+  svg.select(".dots").selectAll("circle.top").raise();
   svg.select(".dots").selectAll("circle.match").raise();
 
   const lg = league.find((d) => d.season === state.season);
@@ -617,7 +623,7 @@ function updateScatter(animate = true) {
   d3.select("#season-out").text(state.season);
   d3.select("#scatter-caption").html(
     `${state.season}: <b>${data.length}</b> teams, <b>${fmtPct0(below / data.length)}</b> below the line, so threes were their better shot. ` +
-    `<span style="color:var(--league)">◆</span> marks the D-I average (accuracy ratio ${fmt2(lg.ratio)}).`,
+    `<span style="color:var(--league)">◆</span> marks the average of the 254 teams (accuracy ratio ${fmt2(lg.ratio)}).`,
   );
 }
 
@@ -661,14 +667,13 @@ document.getElementById("top10").addEventListener("change", (e) => {
 
 // Each chart is drawn as SVG; give screen readers a one-sentence summary of what it shows.
 const first = league[0];
-const pooledWin = Object.fromEntries(winpct.pooled.map((c) => [c.band, c.win_pct]));
 const chartSummaries = {
   "share-chart": `Share of shots that are threes, ${first.season} to ${last.season}: rose from ${fmtPct(first.share3)} to ${fmtPct(last.share3)}.`,
   "p3-chart": `3-point accuracy, ${first.season} to ${last.season}: fell from ${fmtPct(first.p3)} to ${fmtPct(last.p3)}.`,
   "p2-chart": `2-point accuracy, ${first.season} to ${last.season}: went from ${fmtPct(first.p2)} to ${fmtPct(last.p2)}.`,
   "explainer-chart": "Points per shot against 3-point accuracy. The flat 2-point line and the rising 3-point line cross at the break-even 3-point accuracy, which equals 2-point accuracy divided by 1.5.",
-  "wins-chart": `Average win rate by season and accuracy ratio. Across all seasons, teams with a ratio of 1.4 to 1.5 won ${fmtPct0(pooledWin["1.4–1.5"])} and 1.5 to 1.6 won ${fmtPct0(pooledWin["1.5–1.6"])}, compared with ${fmtPct0(pooledWin["< 1.3"])} below 1.3 and ${fmtPct0(pooledWin["> 1.7"])} above 1.7.`,
-  "ratio-chart": `Division I accuracy ratio, ${first.season} to ${last.season}: rose from ${fmt2(first.ratio)} to ${fmt2(last.ratio)}. The top 10 teams reached ${fmt2(last.top10_ratio)}.`,
+  "wins-strip": `Win rate of every team-season from ${first.season} to ${last.season}, in rows by accuracy ratio. Average win rate by row: ${BAND_LABELS.map((l, i) => `${l} ${fmtPct0(stripMeans.get(i)?.win ?? 0)}`).join(", ")}.`,
+  "ratio-chart": `Accuracy ratio of the same 254 teams, ${first.season} to ${last.season}: rose from ${fmt2(first.ratio)} to ${fmt2(last.ratio)}. The top 10 teams reached ${fmt2(last.top10_ratio)}.`,
   "pps-chart": `Points per shot, ${first.season} to ${last.season}: 2-point attempts went from ${fmt2(first.pps2)} to ${fmt2(last.pps2)}, 3-point attempts from ${fmt2(first.pps3)} to ${fmt2(last.pps3)}.`,
   scatter: "Scatter plot of every team's 2-point and 3-point accuracy for the selected season, with the 1.5 break-even line. The summary below the chart updates with the season.",
 };
@@ -680,11 +685,11 @@ d3.select("#scatter-caption").attr("aria-live", "polite");
 
 // ------------------------------------------------------------------- hero --
 
-// Every made shot of 2025-26 flying to the basket, with each season's 2-point and
-// 3-point points per shot and accuracy (2013-14 to 2025-26) pinned to the floor. If WebGL, three.js or the shot data is
-// unavailable, the flat court drawing simply stays.
+// Every made shot of 2025-26 flying to the basket, with that season's 2-point and
+// 3-point points per shot pinned to the floor. If WebGL, three.js or the shot data
+// is unavailable, the flat court drawing simply stays.
 const heroEl = document.querySelector(".hero");
 import("./hero-shots.js")
-  .then((m) => m.mountHeroShots(heroEl.querySelector(".hero-stage"), "data/made_shots_2026.json", "data/league.json"))
+  .then((m) => m.mountHeroShots(heroEl.querySelector(".hero-stage"), "data/made_shots_2026.json", "data/shot_map_2026.json"))
   .then(() => heroEl.classList.add("has-shots"))
   .catch(() => {});
