@@ -425,6 +425,16 @@ function drawShotMap(data) {
   });
   const byId = new Map(zones.map((z) => [z.id, z]));
   const total = d3.sum(zones, (z) => z.attempts);
+  // The three kinds of two pooled together: the average two the 1.5 rule works with.
+  const twoZones = zones.filter((z) => z.points === 2);
+  const twoAttempts = d3.sum(twoZones, (z) => z.attempts);
+  const twoMakes = d3.sum(twoZones, (z) => data.zones[z.id].makes);
+  const allTwos = {
+    id: "twos", name: "All twos", range: "all three zones", points: 2, members: twoZones.map((z) => z.id),
+    attempts: twoAttempts, acc: twoMakes / twoAttempts, pps: (2 * twoMakes) / twoAttempts,
+  };
+  for (const z of zones) z.members = [z.id];
+  const listed = [...twoZones, allTwos, byId.get("three")];
 
   // 10 px per foot, hoop at (0, 0), baseline 5.25 ft behind it, drawn out to 30 ft.
   const FT = 10;
@@ -434,7 +444,7 @@ function drawShotMap(data) {
   const W = 50 * FT;
   const H = Y(30);
   const svg = d3.select("#sm-court").append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
-    .attr("aria-label", `Shot map of 2025–26. Points per shot: ${zones.map((z) => `${z.name.toLowerCase()} ${fmt2(z.pps)}`).join(", ")}.`);
+    .attr("aria-label", `Shot map of 2025–26. Points per shot: ${[...zones, allTwos].map((z) => `${z.name.toLowerCase()} ${fmt2(z.pps)}`).join(", ")}.`);
 
   const cells = data.cells.map(([x, y, zone, n, makes]) => ({ x: x - 25, y: y - 0.25, zone: byId.get(zone), n, makes }))
     .filter((c) => c.y <= 30);
@@ -467,12 +477,14 @@ function drawShotMap(data) {
   let pinned = null;
   let preview = null;
   const highlight = () => {
-    const on = preview ?? pinned;
-    squares.classed("dim", (c) => on && c.zone.id !== on);
-    rows.classed("dim", (z) => on && z.id !== on).attr("aria-pressed", (z) => String(z.id === pinned));
+    const on = listed.find((z) => z.id === (preview ?? pinned));
+    const lit = new Set(on?.members ?? []);
+    squares.classed("dim", (c) => on && !lit.has(c.zone.id));
+    rows.classed("dim", (z) => on && z !== on && !(z.members.length === 1 && lit.has(z.id)))
+      .attr("aria-pressed", (z) => String(z.id === pinned));
   };
-  const best = d3.max(zones, (z) => z.pps);
-  const rows = d3.select("#sm-zones").selectAll("button").data(zones).join("button")
+  const best = d3.max(listed, (z) => z.pps);
+  const rows = d3.select("#sm-zones").selectAll("button").data(listed).join("button")
     .attr("type", "button").attr("class", (z) => `sm-zone ${z.id}`).attr("aria-pressed", "false")
     .html((z) => `<span class="sm-name">${z.name}<small>${z.range}</small></span>` +
       `<span class="sm-pps">${fmt2(z.pps)}</span>` +

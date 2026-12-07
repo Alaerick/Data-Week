@@ -389,6 +389,10 @@ button:hover { border-color: var(--ink-2); }
 .sm-zone.short i { background: var(--short); }
 .sm-zone.mid i { background: var(--mid); }
 .sm-zone.three i { background: #cfb991; }
+/* The pooled row reads as a total: a heavier rule above, bar striped with the three zone shades. */
+.sm-zone.twos { border-top: 2px solid #c4bfc0; }
+.sm-zone.twos i { background: linear-gradient(90deg, var(--rim) 0 33%, var(--short) 33% 66%, var(--mid) 66%); }
+.sm-zone.twos + .sm-zone { margin-top: 10px; }
 .sm-meta { grid-column: 1 / -1; font-size: 13px; font-weight: 400; color: #c4bfc0; }
 @media (min-width: 800px) {
   .shot-map { grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 28px; padding: 22px 24px; }
