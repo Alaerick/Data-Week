@@ -1,4 +1,4 @@
-# Raw data and database are too large for GitHub; only docs/data/*.json is published.
+# Raw data and database are too large for GitHub; only data/*.json is published.
 basketball.db
 NCAA Women's Basketball Data Files 2026/
 *.parquet
@@ -15,14 +15,12 @@ arrows_package/docs/data/made_shots_2026.json
 demo/export_shot_cells.py
 demo/shot_cells_2026.json
 demo/shot-map.html
-docs/hero-shots.js
 demo(1).zip
 .claude/launch.json
 .claude/launch.json
 .claude/skills/frontend-design/LICENSE.txt
 .claude/skills/frontend-design/SKILL.md
 .impeccable/surfaces/docs-index.md
-docs/style.css
 Huanyu/data-week-collab-package.zip
 Huanyu/README_EN.md
 Huanyu/README_中文.md
@@ -55,4 +53,3 @@ Huanyu/screenshots/4-scatter.jpg
 Huanyu/screenshots/5-new-line-moved.jpg
 Huanyu/screenshots/6-new-zone-map.jpg
 .impeccable/surfaces/docs-index.md
-docs/style.css

@@ -30,8 +30,8 @@ Every entry works from the same dataset, so the difference has to come from the 
 
 ## Capabilities and Constraints
 
-- Current implementation: a static page in `docs/` (HTML, CSS, D3 7.9.0 from a CDN) published with GitHub Pages from `Alaerick/Data-Week`, folder `/docs`, at https://alaerick.github.io/Data-Week/.
-- Data pipeline: `scripts/export_data.py` reads the local `basketball.db` (built from the competition's CSV/parquet files) and writes small JSON files to `docs/data/`. The 7 GB database and raw files are git-ignored and never published.
+- Current implementation: a static page at the repo root (HTML, CSS, D3 7.9.0 from a CDN) published with GitHub Pages from `Alaerick/Data-Week`, folder `/` (root), at https://alaerick.github.io/Data-Week/.
+- Data pipeline: `scripts/export_data.py` reads the local `basketball.db` (built from the competition's CSV/parquet files) and writes small JSON files to `data/`. The 7 GB database and raw files are git-ignored and never published.
 - Analysis rules in use: seasons 2014–2026; a team-season counts with at least 20 games; accuracies are total makes ÷ total attempts; "top 10" is the ten best win percentages per season.
 - Known data limit: 2014–2016 cover only about 66 teams per season versus 348+ from 2017, so early seasons must be marked as limited wherever they appear.
 - Terminology: "2-point accuracy", "3-point accuracy", "accuracy ratio", "break-even".
@@ -45,7 +45,7 @@ Every entry works from the same dataset, so the difference has to come from the 
 ## Evidence on Hand
 
 - Competition dataset: `NCAA Women's Basketball Data Files 2026/` (games, team_box, game_box, play_by_play, rankings, teams) and the local `basketball.db`.
-- Derived data published with the site: `docs/data/league.json`, `docs/data/teams.json`, `docs/data/winpct.json`.
+- Derived data published with the site: `data/league.json`, `data/league_2014.json`, `data/teams.json`, `data/made_shots_2026.json`, `data/shot_map_2026.json`.
 - Earlier exploration: `plot_2pt_3pt_relation.py`, `2pt_3pt_relation.png`, `season_2pt_3pt_summary.csv`.
 - No testimonials, awards, press or external endorsements exist; do not invent any. Every number shown must come from the dataset.
 

@@ -1,7 +1,7 @@
 """Export small JSON files for the "Finding 1.5" site from basketball.db.
 
 Run from the project root:  python scripts/export_data.py
-Writes to docs/data/, which GitHub Pages serves alongside docs/index.html.
+Writes to data/, which GitHub Pages serves alongside index.html at the repo root.
 """
 import json
 import pathlib
@@ -11,11 +11,13 @@ import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = ROOT / "basketball.db"
-OUT = ROOT / "docs" / "data"
+OUT = ROOT / "data"
 
 # Before 2016-17 the data covers only ~66 teams a season (and before 2013-14 as few
-# as 10 games), so every chart starts at 2017.
+# as 10 games), so most charts start at 2017. The long-run convergence charts go
+# back to 2014 using every team with 20+ games in each season.
 MIN_SEASON = 2017
+EARLIEST_SEASON = 2014
 # Teams need at least this many games in a season to count, so a handful of
 # games can't produce an extreme ratio.
 MIN_GAMES = 20
@@ -38,49 +40,12 @@ def write(name, payload):
     print(f"Wrote {path.relative_to(ROOT)} ({path.stat().st_size / 1024:.1f} KB)")
 
 
-def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DB)
-
-    teams = pd.read_sql(
-        """
-        SELECT season, team_id,
-               MAX(team_display_name) AS name,
-               MAX(team_abbreviation) AS abbr,
-               MAX(team_color) AS color,
-               COUNT(*) AS games,
-               AVG(team_winner) AS win_pct,
-               SUM(field_goals_made - three_point_field_goals_made) AS m2,
-               SUM(field_goals_attempted - three_point_field_goals_attempted) AS a2,
-               SUM(three_point_field_goals_made) AS m3,
-               SUM(three_point_field_goals_attempted) AS a3
-        FROM team_box
-        WHERE season >= ?
-        GROUP BY season, team_id
-        HAVING COUNT(*) >= ?
-        """,
-        db,
-        params=(MIN_SEASON, MIN_GAMES),
-    )
-    db.close()
-
-    teams["p2"] = teams.m2 / teams.a2
-    teams["p3"] = teams.m3 / teams.a3
-    teams["ratio"] = teams.p2 / teams.p3
-    teams["share3"] = teams.a3 / (teams.a2 + teams.a3)
-    # Top 10 by win% each season (ties broken by more games played).
-    teams["top10"] = False
-    for season, group in teams.groupby("season"):
-        top = group.sort_values(["win_pct", "games"], ascending=False).head(TOP_N).index
-        teams.loc[top, "top10"] = True
-
-    # --- league.json: one row per season ------------------------------------
-    # Season-to-season lines use a fixed group: the teams with 20+ games in every
-    # season from MIN_SEASON on. Otherwise teams entering or leaving the data (the
-    # 2020-21 COVID season, for one) show up as changes in play.
-    seasons_needed = teams.season.nunique()
+def season_series(teams, fixed=True):
+    """Pooled accuracy per season. With fixed, only the teams present in every
+    season given; otherwise every team with enough games that season."""
     per_team = teams.groupby("team_id").season.nunique()
-    panel = teams[teams.team_id.isin(per_team[per_team == seasons_needed].index)].copy()
+    keep = per_team[per_team == teams.season.nunique()].index if fixed else per_team.index
+    panel = teams[teams.team_id.isin(keep)].copy()
     panel["panel_top10"] = False
     for season, group in panel.groupby("season"):
         top = group.sort_values(["win_pct", "games"], ascending=False).head(TOP_N).index
@@ -105,9 +70,58 @@ def main():
             "q1_ratio": float(g.ratio.quantile(0.25)),
             "q3_ratio": float(g.ratio.quantile(0.75)),
         })
-    write("league.json", league)
+    return league
+
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(DB)
+
+    teams = pd.read_sql(
+        """
+        SELECT season, team_id,
+               MAX(team_display_name) AS name,
+               MAX(team_abbreviation) AS abbr,
+               MAX(team_color) AS color,
+               COUNT(*) AS games,
+               AVG(team_winner) AS win_pct,
+               SUM(field_goals_made - three_point_field_goals_made) AS m2,
+               SUM(field_goals_attempted - three_point_field_goals_attempted) AS a2,
+               SUM(three_point_field_goals_made) AS m3,
+               SUM(three_point_field_goals_attempted) AS a3
+        FROM team_box
+        WHERE season >= ?
+        GROUP BY season, team_id
+        HAVING COUNT(*) >= ?
+        """,
+        db,
+        params=(EARLIEST_SEASON, MIN_GAMES),
+    )
+    db.close()
+
+    teams["p2"] = teams.m2 / teams.a2
+    teams["p3"] = teams.m3 / teams.a3
+    teams["ratio"] = teams.p2 / teams.p3
+    teams["share3"] = teams.a3 / (teams.a2 + teams.a3)
+    # Top 10 by win% each season (ties broken by more games played).
+    teams["top10"] = False
+    for season, group in teams.groupby("season"):
+        top = group.sort_values(["win_pct", "games"], ascending=False).head(TOP_N).index
+        teams.loc[top, "top10"] = True
+
+    all_seasons = teams
+    teams = teams[teams.season >= MIN_SEASON]
+
+    # --- league.json / league_2014.json: one row per season -----------------
+    # Season-to-season lines use a fixed group: the teams with 20+ games in every
+    # season of the range. Otherwise teams entering or leaving the data (the
+    # 2020-21 COVID season, for one) show up as changes in play.
+    write("league.json", season_series(teams))
+    write("league_2014.json", season_series(all_seasons, fixed=False))
 
     # --- teams.json: one row per team-season, for the scatter --------------
+
     rows = teams.sort_values(["season", "name"])
     write("teams.json", [
         {

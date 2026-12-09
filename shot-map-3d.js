@@ -1,4 +1,5 @@
 // 3D shot map: one bar per square foot of the 2025-26 half court, colored by zone.
+// For accuracy and points per shot, a square with few attempts takes the rate of its 2×2 ft block.
 // Bar height shows attempts, accuracy or points per shot (setMetric), to scale. Drag to turn it on a
 // mouse or trackpad; it turns slowly on its own otherwise. Requires an import map
 // for "three" and "three/addons/".
@@ -6,7 +7,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const MAX_HEIGHT = 13;   // feet: the busiest square foot's bar
-const MIN_RATE_N = 100;  // fewer attempts than this: too few to show a rate, drawn flat and gray
+const MIN_RATE_N = 100;  // fewer attempts than this: too few to show a rate on its own
+const BLOCK = 2;         // feet: sparse squares share the rate of their BLOCK×BLOCK area in the same zone
 // Feet of bar height per unit of each metric. Rates use a fixed scale from zero,
 // so bars compare across spots: 100% accuracy = 16 ft, 1 point per shot = 10 ft.
 const FEET = { accuracy: 16, pps: 10 };
@@ -17,6 +19,7 @@ const DEPTH = 30;        // feet of court drawn in front of the hoop
 // cells: [{ x, y, zone: { id }, n, makes }] in feet from the hoop.
 // colors: { zoneId: "#rrggbb" }. onHover(cell | null, event) drives the tooltip.
 export function mountShotMap3D(container, cells, colors, onHover) {
+  poolSparse(cells);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true }); // throws without WebGL
@@ -84,8 +87,8 @@ export function mountShotMap3D(container, cells, colors, onHover) {
   let lit = null; // zone ids to light, or null for all
   const heightFor = (c) => {
     if (metric === "attempts") return (c.n / maxN) * MAX_HEIGHT;
-    if (c.n < MIN_RATE_N) return 0;
-    const acc = c.makes / c.n;
+    if (!c.rate) return 0;
+    const acc = c.rate.makes / c.rate.n;
     return metric === "accuracy" ? acc * FEET.accuracy : (c.zone.id === "three" ? 3 : 2) * acc * FEET.pps;
   };
   let heights = cells.map(heightFor);
@@ -100,7 +103,7 @@ export function mountShotMap3D(container, cells, colors, onHover) {
   function setColors() {
     cells.forEach((c, i) => {
       const off = lit && !lit.has(c.zone.id);
-      const thin = metric !== "attempts" && c.n < MIN_RATE_N;
+      const thin = metric !== "attempts" && !c.rate;
       bars.setColorAt(i, off ? dimColor : thin ? thinColor : base[i]);
     });
     bars.instanceColor.needsUpdate = true;
@@ -186,6 +189,26 @@ export function mountShotMap3D(container, cells, colors, onHover) {
       requestAnimationFrame(step);
     },
   };
+}
+
+// Gives each cell a rate: its own attempts if it has MIN_RATE_N, otherwise the pooled
+// attempts of its BLOCK×BLOCK area in the same zone if those reach MIN_RATE_N, otherwise null.
+function poolSparse(cells) {
+  const key = (c) => `${c.zone.id}|${Math.floor(c.x / BLOCK)}|${Math.floor(c.y / BLOCK)}`;
+  const blocks = new Map();
+  for (const c of cells) {
+    const b = blocks.get(key(c)) ?? { n: 0, makes: 0, cells: 0 };
+    b.n += c.n;
+    b.makes += c.makes;
+    b.cells += 1;
+    blocks.set(key(c), b);
+  }
+  for (const c of cells) {
+    const b = blocks.get(key(c));
+    c.rate = c.n >= MIN_RATE_N ? { n: c.n, makes: c.makes, pooled: false }
+      : b.n >= MIN_RATE_N ? { n: b.n, makes: b.makes, pooled: true }
+      : null;
+  }
 }
 
 function d3range(n) {

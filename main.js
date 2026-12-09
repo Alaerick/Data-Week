@@ -6,10 +6,11 @@ const fmtPct0 = d3.format(".0%");
 const fmt2 = d3.format(".2f");
 
 let league;
+let league2014;
 let teams;
 try {
-  [league, teams] = await Promise.all(
-    ["league", "teams"].map((n) => d3.json(`data/${n}.json`)),
+  [league, league2014, teams] = await Promise.all(
+    ["league", "league_2014", "teams"].map((n) => d3.json(`data/${n}.json`)),
   );
 } catch (err) {
   // Without data every chart would render blank; say so instead.
@@ -61,12 +62,14 @@ function responsive(selector, draw) {
 }
 
 // Season line chart with optional reference line, shaded band and hover readout.
-function lineChart(el, width, { series, yFormat, height = 280, ref, band, compact = false }) {
+// data: one row per season (league.json by default).
+// limited: last season with thin coverage; seasons up to it are shaded.
+function lineChart(el, width, { series, yFormat, height = 280, ref, band, compact = false, data = league, limited }) {
   const m = { t: 14, r: 12, b: 28, l: compact ? 40 : 46 };
   const svg = d3.select(el).html("").append("svg").attr("width", width).attr("height", height);
-  const x = d3.scaleLinear().domain(d3.extent(league, (d) => d.season)).range([m.l, width - m.r]);
-  const values = series.flatMap((s) => league.map((d) => d[s.key]));
-  if (band) values.push(...league.map((d) => d[band.lo]), ...league.map((d) => d[band.hi]));
+  const x = d3.scaleLinear().domain(d3.extent(data, (d) => d.season)).range([m.l, width - m.r]);
+  const values = series.flatMap((s) => data.map((d) => d[s.key]));
+  if (band) values.push(...data.map((d) => d[band.lo]), ...data.map((d) => d[band.hi]));
   if (ref) values.push(ref.value);
   const y = d3.scaleLinear().domain(d3.extent(values)).nice().range([height - m.b, m.t]);
 
@@ -74,10 +77,19 @@ function lineChart(el, width, { series, yFormat, height = 280, ref, band, compac
     .call(d3.axisLeft(y).ticks(compact ? 4 : 5).tickSize(-(width - m.l - m.r)).tickFormat(yFormat));
   const tickEvery = width < 420 ? 4 : width < 640 ? 2 : 1;
   svg.append("g").attr("class", "axis").attr("transform", `translate(0,${height - m.b})`)
-    .call(d3.axisBottom(x).tickValues(league.map((d) => d.season).filter((s, i) => i % tickEvery === 0)).tickFormat(d3.format("d")));
+    .call(d3.axisBottom(x).tickValues(data.map((d) => d.season).filter((s, i) => i % tickEvery === 0)).tickFormat(d3.format("d")));
 
+  if (limited && data[0].season <= limited) {
+    const x1 = x(limited + 0.5);
+    svg.append("rect").attr("class", "limited").attr("x", m.l).attr("y", m.t)
+      .attr("width", x1 - m.l).attr("height", height - m.t - m.b);
+    if (!compact) {
+      svg.append("text").attr("class", "limited-label").attr("x", (m.l + x1) / 2).attr("y", height - m.b - 8)
+        .attr("text-anchor", "middle").text("~66 teams a season");
+    }
+  }
   if (band) {
-    svg.append("path").datum(league).attr("fill", band.color).attr("opacity", 0.14)
+    svg.append("path").datum(data).attr("fill", band.color).attr("opacity", 0.14)
       .attr("d", d3.area().x((d) => x(d.season)).y0((d) => y(d[band.lo])).y1((d) => y(d[band.hi])));
   }
   if (ref) {
@@ -85,10 +97,10 @@ function lineChart(el, width, { series, yFormat, height = 280, ref, band, compac
     svg.append("text").attr("class", "ref-label").attr("x", width - m.r).attr("y", y(ref.value) - 6).attr("text-anchor", "end").text(ref.label);
   }
   for (const s of series) {
-    svg.append("path").datum(league).attr("fill", "none").style("stroke", s.color).attr("stroke-width", 2.5)
+    svg.append("path").datum(data).attr("fill", "none").style("stroke", s.color).attr("stroke-width", 2.5)
       .attr("stroke-dasharray", s.dash ?? null)
       .attr("d", d3.line().x((d) => x(d.season)).y((d) => y(d[s.key])));
-    svg.append("g").selectAll("circle").data(league).join("circle")
+    svg.append("g").selectAll("circle").data(data).join("circle")
       .attr("cx", (d) => x(d.season)).attr("cy", (d) => y(d[s.key])).attr("r", compact ? 2.5 : 3.5).style("fill", s.color);
   }
 
@@ -97,7 +109,7 @@ function lineChart(el, width, { series, yFormat, height = 280, ref, band, compac
     .attr("fill", "transparent")
     .on("pointermove pointerdown", (event) => {
       const season = Math.round(x.invert(d3.pointer(event)[0]));
-      const d = league.find((r) => r.season === season);
+      const d = data.find((r) => r.season === season);
       if (!d) return;
       rule.attr("x1", x(season)).attr("x2", x(season)).style("opacity", 1);
       showTip(event, `<div class="t-title">${season} · ${d.teams} teams</div>` +
@@ -119,8 +131,9 @@ const P3_RANGE = [+p3Input.min, +p3Input.max];
 const PPS_RANGE = [0.6, 1.35];
 let explainer = null;
 function drawExplainerChart(el, width) {
-  const height = width < 500 ? 220 : 260;
-  const m = { t: 14, r: 16, b: 40, l: 44 };
+  // Beside the court the chart matches its height; stacked on phones it stays short.
+  const height = Math.round(Math.max(220, Math.min(340, width * 0.75)));
+  const m = { t: 18, r: 16, b: 40, l: 44 };
   const svg = d3.select(el).html("").append("svg").attr("width", width).attr("height", height);
   const x = d3.scaleLinear().domain(P3_RANGE).range([m.l, width - m.r]);
   const y = d3.scaleLinear().domain(PPS_RANGE).range([height - m.b, m.t]);
@@ -139,7 +152,7 @@ function drawExplainerChart(el, width) {
     .attr("stroke-dasharray", "0.1 7").attr("stroke-linecap", "round")
     .attr("x1", x(P3_RANGE[0])).attr("y1", y(3 * P3_RANGE[0])).attr("x2", x(P3_RANGE[1])).attr("y2", y(3 * P3_RANGE[1]));
   svg.append("text").attr("class", "region-label").style("fill", "var(--ink)")
-    .attr("x", x(0.42) + 8).attr("y", y(3 * 0.42) + 20).text("Per 3-pt shot");
+    .attr("text-anchor", "end").attr("x", x(P3_RANGE[1]) - 2).attr("y", y(3 * P3_RANGE[1]) + 26).text("Per 3-pt shot");
   const two = svg.append("line").style("stroke", "var(--two)").attr("stroke-width", 2.5)
     .attr("x1", x(P3_RANGE[0])).attr("x2", x(P3_RANGE[1]));
   const twoLabel = svg.append("text").attr("class", "region-label").style("fill", "var(--two-ink)").attr("x", m.l + 6);
@@ -183,7 +196,7 @@ function updateExplainer() {
   const per100 = Math.abs(pps3 - pps2) * 100;
   const ratio = p2 / p3;
   let verdict;
-  if (per100 < 1) verdict = "Close to even: it barely matters which shot you take.";
+  if (per100 < 1) verdict = "Close to even: the two shots are roughly even in efficiency.";
   else if (pps3 > pps2) verdict = `Threes are better by ${per100.toFixed(0)} points per 100 shots.`;
   else verdict = `Twos are better by ${per100.toFixed(0)} points per 100 shots.`;
   d3.select("#verdict").html(
@@ -277,9 +290,12 @@ responsive("#explainer-chart", drawExplainerChart);
 
 // ----------------------------------------------------------- convergence --
 
+// The long-run section uses every team with 20+ games in each season since 2014.
 responsive("#ratio-chart", (el, w) => lineChart(el, w, {
+  data: league2014,
+  limited: 2016,
   series: [
-    { key: "ratio", label: "All 254 teams", color: "var(--league)" },
+    { key: "ratio", label: "All teams", color: "var(--league)" },
     { key: "top10_ratio", label: "Top 10", color: "var(--top)", dash: "6 4" },
   ],
   band: { lo: "q1_ratio", hi: "q3_ratio", color: "var(--league)" },
@@ -287,6 +303,8 @@ responsive("#ratio-chart", (el, w) => lineChart(el, w, {
   yFormat: fmt2,
 }));
 responsive("#pps-chart", (el, w) => lineChart(el, w, {
+  data: league2014,
+  limited: 2016,
   series: [
     { key: "pps2", label: "Per 2-pt shot", color: "var(--two)" },
     { key: "pps3", label: "Per 3-pt shot", color: "var(--three)" },
@@ -298,13 +316,19 @@ responsive("#pps-chart", (el, w) => lineChart(el, w, {
 // ------------------------------------------------------------- mechanism --
 
 responsive("#share-chart", (el, w) => lineChart(el, w, {
+  data: league2014,
+  limited: 2016,
   series: [{ key: "share3", label: "Threes", color: "var(--three)" }], yFormat: fmtPct0, height: 200, compact: true,
 }));
 responsive("#p3-chart", (el, w) => lineChart(el, w, {
+  data: league2014,
+  limited: 2016,
   series: [{ key: "p3", label: "3-pt accuracy", color: "var(--three)" }], yFormat: d3.format(".1~%"), height: 200, compact: true,
   tipFormat: fmtPct,
 }));
 responsive("#p2-chart", (el, w) => lineChart(el, w, {
+  data: league2014,
+  limited: 2016,
   series: [{ key: "p2", label: "2-pt accuracy", color: "var(--two)" }], yFormat: d3.format(".1~%"), height: 200, compact: true,
 }));
 
@@ -478,8 +502,8 @@ function drawShotMap(data) {
   const drag = window.matchMedia("(pointer: coarse)").matches ? "" : " Drag to turn the court.";
   const metricCaption = {
     attempts: "Each bar is one square foot of the court, and its height is the number of attempts from there, to scale.",
-    accuracy: "Bar height is the share of shots from that spot that went in, from 0%. Spots with fewer than 100 attempts are flat and gray.",
-    pps: "Bar height is points per shot from that spot (accuracy × 2 or 3), from 0. Spots with fewer than 100 attempts are flat and gray.",
+    accuracy: "Bar height is the share of shots from that spot that went in, from 0%. Spots with fewer than 100 attempts take the rate of their 2×2 ft area; where that area also has fewer than 100, they are flat and gray.",
+    pps: "Bar height is points per shot from that spot (accuracy × 2 or 3), from 0. Spots with fewer than 100 attempts take the rate of their 2×2 ft area; where that area also has fewer than 100, they are flat and gray.",
   };
   caption("Each square is one square foot of the court; bigger squares mean more attempts.");
 
@@ -490,7 +514,8 @@ function drawShotMap(data) {
       map3d = mod.mountShotMap3D(courtEl.node(), cells, zoneColors, (c, event) => {
         if (!c) return hideTip(event);
         showTip(event, `<div class="t-title">${c.zone.name}, ${Math.round(Math.hypot(c.x, c.y))} ft out</div>` +
-          tipRow("Attempts", d3.format(",")(c.n)) + tipRow("Go in", fmtPct0(c.makes / c.n)));
+          tipRow("Attempts", d3.format(",")(c.n)) + tipRow("Go in", fmtPct0(c.makes / c.n)) +
+          (c.rate?.pooled ? tipRow("Go in, 2×2 ft area", `${fmtPct0(c.rate.makes / c.rate.n)} of ${d3.format(",")(c.rate.n)}`) : ""));
       });
       svg.style("display", "none");
       courtEl.classed("is-3d", true);
@@ -562,9 +587,9 @@ function drawScatter(el, width) {
   svg.append("line").attr("class", "ref-line")
     .attr("x1", sx(x0)).attr("y1", sy(BREAK_EVEN * x0)).attr("x2", sx(x1)).attr("y2", sy(BREAK_EVEN * x1));
   svg.append("text").attr("class", "region-label").style("fill", "var(--two-ink)")
-    .attr("x", m.l + 10).attr("y", m.t + 16).text("Twos are the better shot");
+    .attr("x", m.l + 10).attr("y", m.t + 16).text("Twos returned more per shot");
   svg.append("text").attr("class", "region-label").style("fill", "var(--three-ink)")
-    .attr("x", width - m.r - 10).attr("y", width < 500 ? height - m.b - 10 : height - m.b - 96).attr("text-anchor", "end").text("Threes are the better shot");
+    .attr("x", width - m.r - 10).attr("y", width < 500 ? height - m.b - 10 : height - m.b - 96).attr("text-anchor", "end").text("Threes returned more per shot");
 
   svg.append("g").attr("class", "trail-layer");
   svg.append("g").attr("class", "dots");
@@ -626,7 +651,7 @@ function updateScatter(animate = true) {
   const below = data.filter((d) => d.p2 / d.p3 < BREAK_EVEN).length;
   d3.select("#season-out").text(state.season);
   d3.select("#scatter-caption").html(
-    `${state.season}: <b>${data.length}</b> teams, <b>${fmtPct0(below / data.length)}</b> below the line, so threes were their better shot. ` +
+    `${state.season}: <b>${data.length}</b> teams, <b>${fmtPct0(below / data.length)}</b> below the line, so their threes returned more per attempt on average. ` +
     `<span style="color:var(--league)">◆</span> marks the average of all ${data.length} teams (accuracy ratio ${fmt2(avg.p2 / avg.p3)}).`,
   );
 }
@@ -671,14 +696,16 @@ document.getElementById("top10").addEventListener("change", (e) => {
 
 // Each chart is drawn as SVG; give screen readers a one-sentence summary of what it shows.
 const first = league[0];
+const long0 = league2014[0];
+const longN = league2014.at(-1);
 const chartSummaries = {
-  "share-chart": `Share of shots that are threes, ${first.season} to ${last.season}: rose from ${fmtPct(first.share3)} to ${fmtPct(last.share3)}.`,
-  "p3-chart": `3-point accuracy, ${first.season} to ${last.season}: fell from ${fmtPct(first.p3)} to ${fmtPct(last.p3)}.`,
-  "p2-chart": `2-point accuracy, ${first.season} to ${last.season}: went from ${fmtPct(first.p2)} to ${fmtPct(last.p2)}.`,
+  "share-chart": `Share of shots that are threes, ${long0.season} to ${longN.season}: rose from ${fmtPct(long0.share3)} to ${fmtPct(longN.share3)}.`,
+  "p3-chart": `3-point accuracy, ${long0.season} to ${longN.season}: fell from ${fmtPct(long0.p3)} to ${fmtPct(longN.p3)}.`,
+  "p2-chart": `2-point accuracy, ${long0.season} to ${longN.season}: went from ${fmtPct(long0.p2)} to ${fmtPct(longN.p2)}.`,
   "explainer-chart": "Points per shot against 3-point accuracy. The flat 2-point line and the rising 3-point line cross at the break-even 3-point accuracy, which equals 2-point accuracy divided by 1.5.",
   "wins-strip": `Win rate of every team-season from ${first.season} to ${last.season}, in rows by accuracy ratio. Average win rate by row: ${BAND_LABELS.map((l, i) => `${l} ${fmtPct0(stripMeans.get(i)?.win ?? 0)}`).join(", ")}.`,
-  "ratio-chart": `Accuracy ratio of the same 254 teams, ${first.season} to ${last.season}: rose from ${fmt2(first.ratio)} to ${fmt2(last.ratio)}. The top 10 teams reached ${fmt2(last.top10_ratio)}.`,
-  "pps-chart": `Points per shot, ${first.season} to ${last.season}: 2-point attempts went from ${fmt2(first.pps2)} to ${fmt2(last.pps2)}, 3-point attempts from ${fmt2(first.pps3)} to ${fmt2(last.pps3)}.`,
+  "ratio-chart": `Accuracy ratio of all teams each season, ${long0.season} to ${longN.season}: rose from ${fmt2(long0.ratio)} to ${fmt2(longN.ratio)}. The top 10 reached ${fmt2(longN.top10_ratio)}.`,
+  "pps-chart": `Points per shot for all teams each season, ${long0.season} to ${longN.season}: 2-point attempts went from ${fmt2(long0.pps2)} to ${fmt2(longN.pps2)}, 3-point attempts from ${fmt2(long0.pps3)} to ${fmt2(longN.pps3)}.`,
   scatter: "Scatter plot of every team's 2-point and 3-point accuracy for the selected season, with the 1.5 break-even line. The summary below the chart updates with the season.",
 };
 for (const [id, label] of Object.entries(chartSummaries)) {

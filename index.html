@@ -22,7 +22,8 @@
   <header class="hero">
     <div class="hero-text">
       <h1>Closing in on 1.5</h1>
-      <p class="dek">An analysis of scoring efficiency in NCAA women's basketball</p>
+      <p class="dek">A spatiotemporal analysis of scoring efficiency in NCAA women's basketball</p>
+      <p class="dek-note">Across seasons, twos and threes moved toward equal points per attempt.</p>
     </div>
     <div class="hero-stats">
       <p class="hero-meta">NCAA Division I women's basketball · 2017–2026</p>
@@ -44,24 +45,26 @@
 
   <main>
     <section id="mechanism">
-      <p>Over the course of the 2017-2026 seasons, teams have increased the number of three point attempts relative to two point attempts. Making three point shot
-        attempts more common, decreasing accuracy on three point shots overall. Meanwhile two point shots have been attempted less, making their overall accuracy higher over time.
-      </p>
+      <p>Over the 2014–2026 seasons, threes became a larger share of all shots, while 3-point accuracy declined over the
+        same period. 2-point accuracy dipped in 2017 and climbed back to about where it started: 46.2% in 2014, 45.9% in 2026.
+        The 2014–2016 seasons cover only about 66 teams each, against about 350 from 2017 (shaded), so part of the 2017 step
+        reflects which teams are in the data.</p>
       <div class="small-multiples">
         <figure><figcaption>Share of shots that are threes</figcaption><div class="chart" id="share-chart"></div></figure>
         <figure><figcaption class="three">3-point accuracy</figcaption><div class="chart" id="p3-chart"></div></figure>
         <figure><figcaption class="two">2-point accuracy</figcaption><div class="chart" id="p2-chart"></div></figure>
       </div>
-      <p>It might seem counterintuitive how teams would increase three point attempts while their accuracy on threes declines, but the overall strategy is to maximize points per shot attempt.
-      </p>
+      <p>Taking more threes while making a smaller share of them is less strange than it looks: what a shot is worth depends
+        on points per attempt. The next section shows how the two compare.</p>
     </section>
 
-    <section id="why">
+    <section id="why" class="wide">
       <h2>Balancing two point shots and three point shots</h2>
       <p>In basketball, there are two types of shots: twos and threes. A three counts for 3 points and a two for 2, so a three only has to go in
         <b>two-thirds as often</b> to be worth the same. Take a team's <b class="two">2-point accuracy</b> (how often its twos go in) and divide it by its
-        <b class="three">3-point accuracy</b> (how often its threes go in). We call this the <b>accuracy ratio</b>. If it is <b>below 1.5</b>, threes are the better shot.
-        <b>Above 1.5</b>, twos are. At exactly 1.5, it doesn't matter which one you take.</p>
+        <b class="three">3-point accuracy</b> (how often its threes go in). We call this the <b>accuracy ratio</b>. If it is <b>below 1.5</b>, the team's threes returned more points per attempt
+        on average. <b>Above 1.5</b>, its twos returns more points per attempt. At exactly 1.5, the average two and the average three it took returned roughyl the same
+        points per attempt. </p>
       <div class="card explainer">
         <div class="sliders">
           <label><span class="two">2-point accuracy</span> <output id="p2-out"></output>
@@ -70,29 +73,31 @@
             <input type="range" id="p3" min="0.20" max="0.45" step="0.005"></label>
         </div>
         <div class="presets" id="presets"><span>Try a real team:</span></div>
-        <div class="chart court-explainer" id="court-explainer"></div>
-        <div class="chart explainer-chart" id="explainer-chart"></div>
+        <div class="explainer-pair">
+          <div class="chart court-explainer" id="court-explainer"></div>
+          <div class="chart explainer-chart" id="explainer-chart"></div>
+        </div>
         <p class="verdict" id="verdict"></p>
       </div>
     </section>
 
     <section id="wins" class="wide">
-      <h2>Teams near 1.5 tend to win a little more</h2>
+      <h2>Balanced teams are more accurate overall</h2>
       <p>Each dot is one team's season from 2016–17 to 2025–26, placed by how often it won. Rows group teams by
-        their accuracy ratio, and the dark mark is each row's average. Teams between 1.4 and 1.6 won about 52% of
-        their games, against 46–47% for teams at either extreme. The spread inside every row is wide, though:
-        plenty of unbalanced teams won often, so balance helps but does not decide a season on its own.</p>
+        their accuracy ratio. Teams between 1.4 and 1.6 won about 52% of
+        their games, higher than 46–47% for teams at either extreme. The spread inside every row is wide, so plenty of unbalanced teams won often, though the overall trend still favors balanced teams.</p>
       <div class="chart" id="wins-strip"></div>
       <p class="caption" id="strip-caption"></p>
     </section>
 
     <section id="convergence">
-      <h2>Nine seasons of closing the gap</h2>
-      <p>Each season's accuracy ratio for the same 254 teams. In 2017 threes were clearly
-        underused; by 2026 the league sits almost exactly on 1.5. The season's ten best
-        teams by win percentage got there first.</p>
+      <h2>Twelve seasons of closing the gap</h2>
+      <p>Each season's accuracy ratio for every team with 20 or more games that season. In 2014 the recorded threes returned more points per attempt on average than the recorded twos; by 2026 the
+        league sits close to 1.5. The season's ten best teams by win percentage got there first.
+        Before 2016–17 the data covers only about 66 mostly major-conference teams a season, against about 350 after,
+        so the jump in coverage in 2017 shows up as a step, most visibly in points per shot. Those seasons are shaded.</p>
       <div class="legend">
-        <span><i class="sw league-bg"></i>All 254 teams</span>
+        <span><i class="sw league-bg"></i>All teams</span>
         <span><i class="sw top-bg"></i>Top 10 teams by win %</span>
         <span><i class="sw band-bg"></i>Middle 50% of teams</span>
       </div>
@@ -144,11 +149,9 @@
     </section>
 
     <section id="summary">
-      <h2>So, are teams closing in on 1.5?</h2>
-      <p>Yes. For the 254 teams that played every season from 2016–17 on, the accuracy ratio rose from 1.39 to 1.48,
-        and in 2025–26 a two and a three were worth almost exactly the same per shot. Choosing between twos and
-        threes no longer separates teams. Which twos they take does: a shot at the rim returned 1.17 points,
-        a mid-range two 0.66.</p>
+      <h2>Conclusion: Are teams closing in on 1.5?</h2>
+      <p>Yes, for the most part. For the 254 teams that played every season from 2016–17 on, the accuracy ratio rose from 1.39 to 1.48,
+        and in 2025–26 the average two and the average three returned almost exactly the same points per attempt.</p>
     </section>
 
     <section id="methods" class="methods">
@@ -156,11 +159,12 @@
       <ul>
         <li><b>Source:</b> the Love Data Week 2026 NCAA Women's Basketball data files
           (<code>team_box</code> table, one row per team per game).</li>
-        <li><b>Seasons:</b> 2016–17 to 2025–26, labeled by the year each season ends. The original dataset goes back to
-          2006, but before 2017 it covers only about 66 teams a season, and before 2014 as few as 10 games, so those
-          seasons are left out.</li>
+        <li><b>Seasons:</b> 2016–17 to 2025–26, labeled by the year each season ends, except the "Twelve seasons"
+          charts, which start in 2013–14. The original dataset goes back to 2006, but before 2017 it covers only about
+          66 teams a season, and before 2014 as few as 10 games.</li>
         <li><b>Teams:</b> a team-season counts if the team played at least 20 games. The season-by-season line charts
-          use the same 254 teams throughout: those with 20+ games in all ten seasons. Otherwise teams entering or
+          use the same 254 teams throughout: those with 20+ games in all ten seasons from 2016–17. The "Twelve seasons"
+          charts, which go back to 2013–14, instead use every team with 20+ games in each season. Otherwise teams entering or
           leaving the data, as in the shortened 2020–21 season, would show up as changes in how the game is played.
           The win-rate dots and the team scatter use every team in each season. 2-point and 3-point accuracy are totals
           across all of a team's games (total makes ÷ total attempts), not averages of per-game percentages.</li>
@@ -180,7 +184,7 @@
           foot, and its height is the number of attempts from there, to scale. Shots from more than 30 ft are counted
           but not drawn.</li>
         <li><b>Code:</b> <code>scripts/export_data.py</code> builds the JSON in
-          <code>docs/data/</code>. The charts use D3.</li>
+          <code>data/</code>. The charts use D3.</li>
       </ul>
       <p class="byline">By <b>Rong Yang</b>, Purdue University</p>
     </section>
